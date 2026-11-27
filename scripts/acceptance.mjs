@@ -56,6 +56,13 @@ await check("GET /clinicians: returns the clinician mock data", async () => {
   for (const c of r.json.clinicians) for (const f of ["id", "full_name", "licensed_states", "insurance_accepted", "languages", "specialties"]) assert(f in c, `${c.id} lacks ${f}`);
   return `${r.json.count} clinicians`;
 });
+await check("GET /clinicians: caseloads stay internal in the public view", async () => {
+  const r = await call("/clinicians");
+  const c = r.json.clinicians[0];
+  assert(!("weekly_capacity_hours" in c) && !("booked_hours_this_week" in c) && "next_available" in c && "paused" in c, Object.keys(c).join(","));
+  assert(r.json.clinicians.find((x) => x.id === "c_060")?.paused === true, "paused flag");
+  return "no capacity or booked hours; next_available and paused shown";
+});
 await check("GET /clinicians?state=fl: filter by state, any case", async () => {
   const r = await call("/clinicians?state=fl");
   assert(r.status === 200 && r.json.count > 0, "none");
@@ -146,6 +153,17 @@ await check("Audit log: closed without the reviewer key", async () => {
   assert(r.status === 401, `status ${r.status}`);
   return "401";
 });
+await check("Reset of demo bookings: closed without the reviewer key", async () => {
+  const r = await call("/book/reset", { method: "POST", body: {} });
+  assert(r.status === 401, `status ${r.status}`);
+  return "401";
+});
+await check("Free text refused where a name belongs (language, insurer)", async () => {
+  const a = await call("/match", { method: "POST", body: { ...EX1, language: "maria@example.com" } });
+  const b = await call("/match", { method: "POST", body: { ...EX1, insurance_provider: "call 555-0100 <b>" } });
+  assert(a.status === 400 && a.json.field === "language" && b.status === 400 && b.json.field === "insurance_provider", `${a.status} ${b.status}`);
+  return "400 language, 400 insurance_provider";
+});
 await check("Booking: unknown and paused clinicians are refused", async () => {
   const a = await call("/book", { method: "POST", body: { clinician_id: "c_999" } });
   const b = await call("/book", { method: "POST", body: { clinician_id: "c_060" } });
@@ -183,7 +201,13 @@ if (allowWrites) {
     }
     const distinct = new Set(tops).size;
     assert(distinct >= 2, `all ten bookings went to ${tops[0]}`);
-    return `10 bookings spread over ${distinct} clinicians`;
+    if (key) {
+      const reset = await call("/book/reset", { method: "POST", body: {}, headers: { "x-reviewer-key": key } });
+      assert(reset.status === 200 && reset.json.bookings_removed >= 10, `reset ${reset.status} ${reset.text}`);
+      const again = await call("/match", { method: "POST", body });
+      assert(again.json.results[0].clinician_id === a.json.results[0].clinician_id, "reset did not restore the first ranking");
+    }
+    return `10 bookings spread over ${distinct} clinicians${key ? "; the care-team reset restored the first ranking" : ""}`;
   });
 }
 

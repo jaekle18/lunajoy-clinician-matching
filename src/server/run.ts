@@ -1,5 +1,5 @@
 // One match, end to end, as the routes run it: validate, read recent assignments, match, write the audit row.
-import { matchClinicians, validateIntake } from "../engine/match";
+import { knownInsurers, matchClinicians, SELF_PAY, validateIntake } from "../engine/match";
 import type { MatchResponse, ValidationError } from "../engine/types";
 import { clinicians, settings } from "./data";
 import { newId, type Env } from "./http";
@@ -24,9 +24,17 @@ export async function runMatch(
   const counts = await assignedCounts(env, since);
   const res = matchClinicians(v.intake, clinicians, settings, { now, assignedCounts: counts, includeBreakdown: opts.careTeam, matchId: id }, v.notes);
   // The intake is structured data only: no name, contact detail or free text is accepted or stored.
+  // Language and insurer are logged by their directory names; anything typed that is not in the directory is "other".
+  const canon = (value: string, known: string[]) => known.find((k) => k.toLowerCase() === value.toLowerCase()) ?? "other";
+  const languages = [...new Set(clinicians.flatMap((c) => c.languages))];
   await writeAudit(env, {
     id, at: now.toISOString(), rules_version: settings.rules_version, status: res.status,
-    request: { source: opts.source, ...v.intake },
+    request: {
+      source: opts.source,
+      ...v.intake,
+      language: canon(v.intake.language, languages),
+      insurance_provider: canon(v.intake.insurance_provider, [...knownInsurers(clinicians), SELF_PAY, "self pay"]),
+    },
     result: res.results.map((r) => ({ clinician_id: r.clinician_id, score: r.matching_score })),
     relaxed: res.relaxed.map((r) => r.wish),
   });

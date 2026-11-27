@@ -87,3 +87,14 @@ export async function databaseOk(env: Env): Promise<"ok" | "memory" | string> {
     return `error: ${String(e)}`;
   }
 }
+
+/** Care-team reset of the demo's bookings (the audit log is never cleared). Returns how many were removed. */
+export async function clearAssignments(env: Env): Promise<number> {
+  if (!env.DB) {
+    const n = memoryAssignments.length;
+    memoryAssignments.length = 0;
+    return n;
+  }
+  const r = await env.DB.prepare("DELETE FROM assignments").run();
+  return r.meta?.changes ?? 0;
+}

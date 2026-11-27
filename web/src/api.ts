@@ -36,3 +36,5 @@ export const postBook = (clinician_id: string) =>
     body: JSON.stringify({ clinician_id }),
   });
 export const getAudit = (key: string) => call<{ total: number; rows: AuditRow[]; error?: string }>("/audit?limit=12", undefined, key);
+export const resetBookings = (key: string) =>
+  call<{ reset?: boolean; bookings_removed?: number; error?: string }>("/book/reset", { method: "POST", body: "{}" }, key);

@@ -194,6 +194,18 @@ describe("fallbacks", () => {
     expect(res.relaxed[0].message).toContain("No Portuguese-speaking clinician is licensed in Georgia");
   });
 
+  it("only what is needed is relaxed: Portuguese + female in Georgia keeps female and relaxes language alone", () => {
+    const res = run({ ...EXAMPLE_1, state: "GA", language: "Portuguese", gender_preference: "female" });
+    expect(res.relaxed.map((r) => r.wish)).toEqual(["language"]);
+    for (const r of res.results) expect(r.overlapping_attributes).toContain("gender: female");
+  });
+
+  it("a relaxed language falls back to English speakers, as the message says", () => {
+    const res = run({ ...EXAMPLE_1, state: "GA", language: "Portuguese", gender_preference: "no_preference" });
+    const byId = new Map(clinicians.map((c) => [c.id, c]));
+    for (const r of res.results) expect(byId.get(r.clinician_id)!.languages).toContain("English");
+  });
+
   it("gender is relaxed before language", () => {
     const res = run({ ...EXAMPLE_1, gender_preference: "non_binary" });
     expect(res.relaxed[0]?.wish).toBe("gender_preference");
@@ -218,6 +230,14 @@ describe("validation", () => {
       expect("intake" in v && v.intake.state).toBe("FL");
     }
   });
+  it("free text is refused where a name belongs: no e-mails, digits or notes in language or insurer", () => {
+    expect(validateIntake({ ...EXAMPLE_1, language: "maria@example.com" }, settings)).toMatchObject({ field: "language" });
+    expect(validateIntake({ ...EXAMPLE_1, insurance_provider: "Call me at 555-0100 <script>" }, settings)).toMatchObject({ field: "insurance_provider" });
+    expect(validateIntake({ ...EXAMPLE_1, clinical_needs: Array.from({ length: 21 }, () => "anxiety") }, settings)).toMatchObject({ field: "clinical_needs" });
+    const ok = validateIntake({ ...EXAMPLE_1, insurance_provider: "PA Health & Wellness", language: "Haitian Creole" }, settings);
+    expect("intake" in ok).toBe(true);
+  });
+
   it("unknown time slot and bad appointment type are rejected", () => {
     expect(validateIntake({ ...EXAMPLE_1, preferred_time_slots: ["midnight"] }, settings)).toMatchObject({ field: "preferred_time_slots" });
     expect(validateIntake({ ...EXAMPLE_1, appointment_type: "coaching" }, settings)).toMatchObject({ field: "appointment_type" });

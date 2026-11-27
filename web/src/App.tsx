@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ClinicianMatch, MatchResponse, ValidationError } from "../../src/engine/types";
-import { getAudit, getMeta, postBook, postMatch, type AuditRow, type Meta } from "./api";
+import { getAudit, getMeta, postBook, postMatch, resetBookings, type AuditRow, type Meta } from "./api";
 
 type Form = {
   state: string;
@@ -230,6 +230,7 @@ export default function App() {
   const [key, setKey] = useState<string>(readKey());
   const [keyState, setKeyState] = useState<"" | "ok" | "bad">("");
   const [audit, setAudit] = useState<{ rows: AuditRow[]; total: number } | null>(null);
+  const [resetNote, setResetNote] = useState<string>("");
 
   useEffect(() => {
     getMeta().then((r) => setMeta(r.body)).catch(() => setError("Could not load the form lists."));
@@ -301,6 +302,21 @@ export default function App() {
           <button type="button" onClick={() => { refreshAudit(); if (res) submit(); }}>Open</button>
           {keyState === "bad" && <span className="warn">Key not accepted</span>}
           {keyState === "ok" && <span className="good">Care team view on</span>}
+          {keyState === "ok" && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={async () => {
+                const r = await resetBookings(key);
+                setResetNote(r.ok ? `Bookings reset (${r.body.bookings_removed ?? 0} removed)` : "Reset failed");
+                if (res) await submit();
+                else await refreshAudit();
+              }}
+            >
+              Reset bookings
+            </button>
+          )}
+          {resetNote && <span className="good">{resetNote}</span>}
         </div>
       )}
 

@@ -1,9 +1,9 @@
 // POST /book — mock scheduling integration: books the clinician's next opening and records the assignment,
 // which counts toward that clinician's load for the next 7 days (load balancing).
-import { clinicians, settings } from "../src/server/data";
-import { json, newId, preflight, safely, type Env } from "../src/server/http";
-import { mockScheduler } from "../src/server/scheduling";
-import { addAssignment, assignedCounts } from "../src/server/store";
+import { clinicians, settings } from "../../src/server/data";
+import { json, newId, preflight, safely, type Env } from "../../src/server/http";
+import { mockScheduler } from "../../src/server/scheduling";
+import { addAssignment, assignedCounts } from "../../src/server/store";
 
 export const onRequestPost: PagesFunction<Env> = ({ request, env }) =>
   safely(async () => {

@@ -100,3 +100,4 @@ select { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; 
 .audit table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .audit th, .audit td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
+.keybar .ghost { background: #fff; color: var(--brand); border: 1px solid var(--brand); }

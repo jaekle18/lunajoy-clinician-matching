@@ -79,15 +79,19 @@ export function validateIntake(
 
   if (b.state === undefined || b.state === null || b.state === "") return { error: "state is required", field: "state" };
   const state = normalizeState(b.state, settings);
-  if (!state) return { error: `unknown state: ${String(b.state)}`, field: "state" };
+  if (!state) return { error: `unknown state: ${String(b.state).slice(0, 40)}`, field: "state" };
 
   if (typeof b.language !== "string" || !b.language.trim()) return { error: "language is required", field: "language" };
+  // Structured values only: the intake has no place for names, contact details or notes.
+  if (!/^[\p{L} '-]{2,40}$/u.test(b.language.trim())) return { error: "language must be a language name", field: "language" };
 
   const gender = normalizeGender(b.gender_preference);
   if (!gender) return { error: "gender_preference must be female, male, non_binary or no_preference", field: "gender_preference" };
 
   if (typeof b.insurance_provider !== "string" || !b.insurance_provider.trim())
     return { error: "insurance_provider is required (use \"Self-pay\" if none)", field: "insurance_provider" };
+  if (!/^[\p{L}\p{N} &.'\/-]{2,60}$/u.test(b.insurance_provider.trim()))
+    return { error: "insurance_provider must be an insurer name", field: "insurance_provider" };
 
   const type = norm(b.appointment_type) as AppointmentType;
   if (type !== "therapy" && type !== "medication")
@@ -100,6 +104,8 @@ export function validateIntake(
   let needs: string[] = [];
   if (b.clinical_needs !== undefined && !Array.isArray(b.clinical_needs))
     return { error: "clinical_needs must be a list", field: "clinical_needs" };
+  if (Array.isArray(b.clinical_needs) && b.clinical_needs.length > 20)
+    return { error: "clinical_needs has more than 20 entries", field: "clinical_needs" };
   if (Array.isArray(b.clinical_needs)) {
     if (type === "medication" && b.clinical_needs.length > 0) {
       notes.push("Clinical needs are not used for medication appointments; the prescriber reviews them at the first visit.");
@@ -107,7 +113,7 @@ export function validateIntake(
       for (const n of b.clinical_needs) {
         const key = normalizeNeed(n, settings);
         if (key) needs.push(key);
-        else notes.push(`Unknown clinical need "${String(n)}" was ignored.`);
+        else notes.push(`Unknown clinical need "${String(n).slice(0, 40)}" was ignored.`);
       }
       needs = [...new Set(needs)];
     }
@@ -120,12 +126,14 @@ export function validateIntake(
     for (const s of b.preferred_time_slots) {
       const v = norm(s) as TimeSlot;
       if (SLOTS.includes(v)) slots.push(v);
-      else return { error: `unknown time slot: ${String(s)}`, field: "preferred_time_slots" };
+      else return { error: `unknown time slot: ${String(s).slice(0, 40)}`, field: "preferred_time_slots" };
     }
     slots = [...new Set(slots)];
   }
 
-  const exclude = Array.isArray(b.exclude_clinician_ids) ? b.exclude_clinician_ids.map(String) : [];
+  const exclude = Array.isArray(b.exclude_clinician_ids)
+    ? b.exclude_clinician_ids.map(String).filter((x) => /^c_\d{3}$/.test(x)).slice(0, 50)
+    : [];
 
   return {
     intake: {
@@ -298,24 +306,42 @@ export function matchClinicians(
     };
   }
 
-  // 3. Wishes, relaxed in order only when nothing fits.
-  const genderOk = (c: Clinician) => intake.gender_preference === "no_preference" || c.gender === intake.gender_preference;
-  const languageOk = (c: Clinician) => c.languages.some((l) => sameName(l, intake.language));
-  const active = { gender_preference: intake.gender_preference !== "no_preference", language: true };
-  const relaxed: RelaxedWish[] = [];
-  const pool = () =>
-    eligible.filter((c) => (!active.gender_preference || genderOk(c)) && (!active.language || languageOk(c)));
-  let candidates = pool();
-  for (const wish of settings.relax_order) {
+  // 3. Wishes, relaxed only when nothing fits: the smallest relaxation wins, in settings.relax_order
+  //    (drop gender alone, then language alone, then both). A relaxed language falls back to English speakers.
+  type Wish = "gender_preference" | "language";
+  const genderOk = (c: Clinician) => c.gender === intake.gender_preference;
+  const speaks = (c: Clinician, lang: string) => c.languages.some((l) => sameName(l, lang));
+  const wishes: Wish[] = settings.relax_order.filter(
+    (w) => w === "language" || intake.gender_preference !== "no_preference",
+  );
+  const poolWithout = (dropped: Wish[]) =>
+    eligible.filter(
+      (c) =>
+        (dropped.includes("gender_preference") || intake.gender_preference === "no_preference" || genderOk(c)) &&
+        (dropped.includes("language") ? speaks(c, "English") : speaks(c, intake.language)),
+    );
+  const tries: Wish[][] = [[], ...wishes.map((w) => [w]), ...(wishes.length > 1 ? [wishes] : [])];
+  let dropped: Wish[] = [];
+  let candidates: Clinician[] = [];
+  for (const t of tries) {
+    candidates = poolWithout(t);
+    dropped = t;
     if (candidates.length > 0) break;
-    if (!active[wish]) continue;
-    active[wish] = false;
-    candidates = pool();
+  }
+  if (candidates.length === 0) {
+    // Nobody speaks English either (not the case in today's data): show everyone eligible, both wishes relaxed.
+    candidates = eligible;
+    dropped = wishes;
+  }
+  const relaxed: RelaxedWish[] = [];
+  for (const wish of settings.relax_order) {
+    if (!dropped.includes(wish)) continue;
     if (wish === "gender_preference") {
       const g = intake.gender_preference === "non_binary" ? "non-binary" : intake.gender_preference;
+      const also = dropped.includes("language") ? "" : ` who speaks ${intake.language}`;
       relaxed.push({
         wish,
-        message: `No ${g} clinician fits this request in ${stateName}: showing clinicians of any gender.`,
+        message: `No ${g} clinician${also} fits this request in ${stateName}: showing clinicians of any gender.`,
       });
     } else {
       relaxed.push({

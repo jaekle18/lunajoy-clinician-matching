@@ -1,0 +1,180 @@
+# Smart Clinician Matching Engine
+
+A working prototype of a clinician matching service, built for LunaJoy's technical challenge. A patient submits an intake (state, language, gender preference, insurance, appointment type, clinical needs, preferred times, urgency). The service applies hard rules that are never relaxed (licensed in the patient's state, offers the appointment type, taking new patients), keeps the patient's gender and language wishes unless nothing fits, scores every remaining clinician from 0 to 100 on availability, insurance, clinical needs, time slots and load, and returns a ranked list with a plain explanation for each clinician. Every match is written to an audit log. The 61 clinicians are invented; the weights and rules live in one settings file.
+
+Live demo: https://lunajoy-clinician-matching.pages.dev
+
+![The patient view: intake on the left, ranked clinicians with scores and plain reasons on the right](docs/images/patient-view.jpg)
+
+![The care-team view: the same match with the points behind each score](docs/images/care-team-view.jpg)
+
+Four patients to try. The numbers are what the engine returns when nobody has booked in the last 7 days: every booking made in the demo counts toward that clinician's load for 7 days and uses up one of their openings.
+
+1. A patient in Florida who prefers Spanish and a female clinician, has Aetna, wants therapy for anxiety and perinatal mental health, prefers mornings, and needs care soon (immediate). Ana Torres, LMHC comes first with 93, available within the hour. Laura Kim, LCSW is also listed, with 51 and "Out of network with Aetna" in her reasons.
+2. A patient in Georgia who speaks English, has no gender preference, has Medicaid, wants medication management, prefers evenings, and is flexible. The clinical-needs question disappears when medication is chosen. Rachel Green, PMHNP-BC comes first with 73, James Patel, MD second with 57.
+3. The first patient, living in Ohio. There is no list, only the message "No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up."
+4. Ten patients like the first one, each booking the first card. Searching without booking changes nothing. Ana Torres stays first for seven bookings while her score falls (93, 86, 77, 76) as her openings fill and her week gets fuller; the eighth patient gets Sofia Ramirez, LCSW (63), because Ana Torres's next opening is now more than 72 hours away. Try this one on a local run (below): bookings in the live demo stay for 7 days and change what the next visitor sees.
+
+## The problem
+
+Patients who wait days for a first appointment may not start care at all. A clinician outside the patient's insurance network can mean an unexpected bill. And a matcher that always favors the same profiles overloads a few clinicians while others have open hours.
+
+## Principles
+
+- Safety first: a state license is never relaxed. Nobody is shown a clinician who cannot legally treat them.
+- Every score is explained: each result carries a one-line reason, and the care team can see the points behind it.
+- No clinician is overloaded: each booking uses up the clinician's next opening and adds to their week, so new patients flow to clinicians with room.
+- Privacy by default: the intake has no field for a name, contact detail or note; language and insurer accept plain names only; clinicians' caseloads stay internal; the audit log is readable only with the reviewer key.
+
+## How matching works
+
+1. Validate the intake and normalize it ("fl", "FL" and "Florida" are the same state).
+2. Hard rules, never relaxed: licensed in the patient's state; offers the appointment type (medication only with prescribers); taking new patients; not paused by the care team; not excluded by a re-match.
+3. Wishes: gender and language are kept unless nothing fits; then the smallest relaxation that finds clinicians is used (gender alone, then language alone, then both), and the result says which. A relaxed language falls back to English speakers.
+4. Score from 0 to 100 with weights that depend on appointment type and urgency: availability (the next free opening, after recent bookings), insurance, clinical needs, time slots, load.
+5. Rank, explain and return the top 10.
+
+The full formula, the weights tables, the tie-breaks and four worked examples: [docs/matching-logic.md](docs/matching-logic.md).
+
+## API
+
+Base URL: https://lunajoy-clinician-matching.pages.dev. Every route answers JSON, errors included: `{"error": "...", "field": "..."}` with status 400 for a bad request, 401 for a missing reviewer key, 409 for booking a clinician who is not taking new patients, and 500 for an unexpected failure.
+
+POST /match returns the ranked clinicians for an intake.
+
+```bash
+curl -s https://lunajoy-clinician-matching.pages.dev/match \
+  -H "content-type: application/json" \
+  -d '{"state":"FL","language":"Spanish","gender_preference":"female","insurance_provider":"Aetna","appointment_type":"therapy","clinical_needs":["anxiety","perinatal"],"preferred_time_slots":["mornings"],"urgency_level":"immediate"}'
+```
+
+The first of three results (`next_available` depends on when you ask):
+
+```json
+{
+  "clinician_id": "c_001",
+  "full_name": "Ana Torres",
+  "credential": "LMHC",
+  "role": "therapist",
+  "matching_score": 93,
+  "explanation": "Licensed in Florida · In network with Aetna · Available within the hour · Speaks Spanish · Treats anxiety and perinatal mental health · Offers mornings",
+  "availability": true,
+  "next_available": "2026-11-28T15:45:00.000Z",
+  "next_available_local": "Within the hour",
+  "overlapping_attributes": ["state: FL", "language: Spanish", "gender: female", "insurance: Aetna", "appointment_type: therapy", "clinical_need: anxiety", "clinical_need: perinatal", "time_slot: mornings", "availability: within 72 hours"]
+}
+```
+
+Sent with the reviewer key in an `x-reviewer-key` header, each result also carries `score_breakdown`: the points per part, the load ratio and the availability tier (the care-team view).
+
+GET /clinicians returns the clinician mock data, optionally for one state: names, credentials, licenses, insurers, languages, specialties, time slots, the next opening and a paused flag. Caseloads stay internal: with the reviewer key, each record also carries its weekly capacity, booked hours, bookings in the last 7 days and load ratio.
+
+```bash
+curl -s "https://lunajoy-clinician-matching.pages.dev/clinicians?state=FL"
+```
+
+GET /match/explain returns one plain-language sentence about the top match. It takes the same fields as POST /match, as query parameters; lists are comma-separated.
+
+```bash
+curl -s "https://lunajoy-clinician-matching.pages.dev/match/explain?state=FL&language=Spanish&gender_preference=female&insurance_provider=Aetna&appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate"
+```
+
+POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days.
+
+```bash
+curl -s https://lunajoy-clinician-matching.pages.dev/book \
+  -H "content-type: application/json" \
+  -d '{"clinician_id":"c_061"}'
+```
+
+POST /book/reset clears the demo's bookings so the worked examples hold again (care team only, reviewer key; the audit log is kept). The care-team view has a "Reset bookings" button for it.
+
+GET /audit returns the latest match outcomes (default 20, at most 100 with `?limit=`). It needs the reviewer key in the `x-reviewer-key` header; the key is sent with the submission e-mail.
+
+```bash
+curl -s "https://lunajoy-clinician-matching.pages.dev/audit?limit=5" \
+  -H "x-reviewer-key: $REVIEWER_KEY"
+```
+
+GET /meta returns the lists the intake form offers (states and whether each is served, languages, insurers, clinical needs, time slots), read from the data.
+
+```bash
+curl -s https://lunajoy-clinician-matching.pages.dev/meta
+```
+
+GET /health runs one fixed match (example 1, with bookings left out) and one database read; it answers 200 only when Ana Torres comes first with 93 and the database answers, otherwise 503.
+
+```bash
+curl -s https://lunajoy-clinician-matching.pages.dev/health
+```
+
+Every field, response and table: [docs/data-schema.md](docs/data-schema.md).
+
+## Run it locally
+
+You need Node.js. No Cloudflare account is needed: the page, the API and a local SQLite copy of the database all run on your machine.
+
+```bash
+npm install
+npm test
+echo "REVIEWER_KEY=local-dev-key" > .dev.vars
+npm start
+```
+
+Then open http://localhost:8788. `npm start` builds the web page, creates the local database from `migrations/`, and serves the page and the API with Wrangler (Cloudflare's local runner) on port 8788. The `.dev.vars` file gives the local server its reviewer key, so the care-team view and GET /audit work with `local-dev-key`; the file is never committed.
+
+## Tests
+
+The engine tests (Vitest, in `tests/engine.test.ts`) run against the real mock data with a fixed clock (Saturday 28 November 2026, 10:00 AM Eastern), so every worked example holds at any hour. They cover:
+
+- The worked examples: Ana Torres 93 and Laura Kim 51; Rachel Green 73 and James Patel 57; Ohio with no list; rounding half up (92.5 to 93, 56.5 to 57).
+- The hard rules: every result in every served state is licensed there, for therapy and medication; medication ignores clinical needs and matches only prescribers; therapy matches only therapists and psychologists; a clinician paused by the care team is never matched; a clinician excluded by a re-match is not offered again.
+- A negative control: the license check is run against a planted bug (every clinician pretends to be licensed in Florida) and must catch it, which proves the check can fail.
+- The backend priorities: sooner availability ranks higher; in network ranks above out of network; insurer names match whole ("BCBS" is not "BCBS Medicaid"); immediate urgency weighs availability more than flexible; looking twice gives the same list; ten bookings spread across three near-equal clinicians.
+- Bookings on the real data: ten patients like example 1 who each book their first card do not all land on one clinician, and a booking moves the clinician's next opening later and lowers their score.
+- The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; when everyone is booked beyond 7 days the list still comes, with every card marked not available.
+- Privacy: an e-mail address, a phone number or a note in the language or insurer field is refused.
+- Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the 7-day booking window.
+
+`npm run test:tz` runs the same tests under two time zones (UTC and America/Asuncion).
+
+`scripts/acceptance.mjs` checks a running deployment, one check per requirement of the challenge (the page, the endpoints, the worked examples, the hard rules, the fallbacks, validation, the closed audit log):
+
+```bash
+node scripts/acceptance.mjs https://lunajoy-clinician-matching.pages.dev
+REVIEWER_KEY=local-dev-key node scripts/acceptance.mjs http://localhost:8788 --allow-writes
+```
+
+With `REVIEWER_KEY` set it adds the care-team checks (the score breakdown, the audit log). `--allow-writes` adds the booking and load checks, which make real bookings and then reset them: use it on a local run only, never on the live demo.
+
+## Project structure
+
+```
+data/clinicians.json        61 invented clinicians (the mock directory)
+data/settings.json          weights, availability tiers, relax order, overrides, served states and time zones
+docs/                       architecture, matching logic, data schema, decisions and assumptions, roadmap
+functions/                  one file per API route (Cloudflare Pages Functions)
+migrations/0001_audit.sql   the two database tables: match_log (audit) and assignments (bookings)
+scripts/acceptance.mjs      checks a running deployment against the challenge's requirements
+src/engine/                 the matching engine: types, rules and scoring, time zones (no I/O)
+src/server/                 the data source, HTTP helpers, one match end to end, the store, the mock scheduler
+tests/engine.test.ts        the engine tests
+web/                        the React + TypeScript front end (Vite)
+vite.config.ts              builds web/ into dist/
+vitest.config.ts            runs the tests in tests/
+wrangler.toml               the Cloudflare Pages project and its D1 database
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md): components, data flow, tech stack, data sources, scalability, privacy.
+- [Matching logic](docs/matching-logic.md): order of operations, scoring formula, weights, tie-breaks, worked examples, reasoning.
+- [Data schema](docs/data-schema.md): patient intake, clinician record, responses, database tables, settings.
+- [Decisions and assumptions](docs/decisions-and-assumptions.md): where the challenge left room, and what was chosen.
+- [Roadmap](docs/roadmap.md): the switching flow, a deeper clinical match score, real-time data, outcome metrics.
+
+## Notes
+
+This is a hiring-challenge prototype with invented clinicians; it is not a LunaJoy service.
+
+Built with the help of Claude Code, an AI coding tool; the product decisions are mine.
