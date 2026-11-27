@@ -134,7 +134,7 @@ const PARTS: { key: "availability" | "insurance" | "clinical_needs" | "time_slot
   { key: "load", label: "Load balance" },
 ];
 
-function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careTeam: boolean; onBooked: () => void }) {
+function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careTeam: boolean; medication: boolean; onBooked: () => void }) {
   const { m } = props;
   const [booking, setBooking] = useState<string>("");
   async function book() {
@@ -173,7 +173,7 @@ function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careT
       </div>
       {props.careTeam && m.score_breakdown && (
         <div className="breakdown">
-          {PARTS.map((p) => (
+          {PARTS.filter((p) => !(props.medication && p.key === "clinical_needs")).map((p) => (
             <div className="part" key={p.key}>
               <span className="plabel">{p.label}</span>
               <span className="pbar"><span style={{ width: `${Math.min(100, (m.score_breakdown![p.key] / 50) * 100)}%` }} /></span>
@@ -388,7 +388,7 @@ export default function App() {
           {res && res.relaxed.map((r) => <div className="notice" key={r.wish}>{r.message}</div>)}
           {res && res.notes.map((n) => <div className="notice soft" key={n}>{n}</div>)}
           {res && res.results.map((m, i) => (
-            <Card key={m.clinician_id} m={m} rank={i + 1} meta={meta} careTeam={careTeam && keyState === "ok"} onBooked={() => careTeam && refreshAudit()} />
+            <Card key={m.clinician_id} m={m} rank={i + 1} meta={meta} careTeam={careTeam && keyState === "ok"} medication={m.role !== "therapist" && m.role !== "psychologist"} onBooked={() => careTeam && refreshAudit()} />
           ))}
           {careTeam && keyState === "ok" && audit && <AuditPanel rows={audit.rows} total={audit.total} meta={meta} />}
         </section>
