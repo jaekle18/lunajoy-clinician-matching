@@ -4,7 +4,8 @@ import settingsJson from "../data/settings.json";
 import { explainTopMatch, matchClinicians, roundScore, validateIntake } from "../src/engine/match";
 import { formatDay, formatLocal, nextOpening } from "../src/engine/time";
 import type { Clinician, MatchResponse, PatientIntake, Settings } from "../src/engine/types";
-import { addAssignment, assignedCounts } from "../src/server/store";
+import { runMatch } from "../src/server/run";
+import { addAssignment, assignedCounts, readAudit } from "../src/server/store";
 
 const clinicians = cliniciansJson as Clinician[];
 const settings = settingsJson as unknown as Settings;
@@ -244,6 +245,26 @@ describe("validation", () => {
   });
 });
 
+describe("names as the directory spells them; spellings people use", () => {
+  it("language comes from a fixed list: 'Jane Doe' is refused, 'spanish' becomes 'Spanish', 'Tagalog' is accepted", () => {
+    expect(validateIntake({ ...EXAMPLE_1, language: "Jane Doe" }, settings)).toMatchObject({ field: "language" });
+    const v = validateIntake({ ...EXAMPLE_1, language: "spanish" }, settings);
+    expect("intake" in v && v.intake.language).toBe("Spanish");
+    expect("intake" in validateIntake({ ...EXAMPLE_1, language: "Tagalog" }, settings)).toBe(true);
+  });
+  it("an insurer needs letters ('555-0100' is refused); 'aetna' reads 'In network with Aetna'", () => {
+    expect(validateIntake({ ...EXAMPLE_1, insurance_provider: "555-0100" }, settings)).toMatchObject({ field: "insurance_provider" });
+    const res = run({ ...EXAMPLE_1, insurance_provider: "aetna" });
+    expect(res.results[0].explanation).toContain("In network with Aetna");
+  });
+  it("D.C. in every common spelling", () => {
+    for (const s of ["DC", "dc", "D.C.", "Washington D.C", "Washington, D.C.", "Washington DC", "District of Columbia"]) {
+      const v = validateIntake({ ...EXAMPLE_1, state: s }, settings);
+      expect("intake" in v && v.intake.state).toBe("DC");
+    }
+  });
+});
+
 describe("time zones (Cloudflare runs in UTC; patients see their own state's time)", () => {
   it("an opening late in the Eastern evening is 'Today' for a Florida patient, even when UTC is already tomorrow", () => {
     const now = new Date("2026-11-28T02:30:00Z"); // 9:30 PM EST on Fri 27 Nov; already Sat 28 Nov in UTC
@@ -260,6 +281,25 @@ describe("explain", () => {
     const text = explainTopMatch(run(EXAMPLE_1), settings);
     expect(text.startsWith("Ana Torres, LMHC is your best match (score 93 of 100): licensed in Florida, in network with Aetna")).toBe(true);
     expect(text).toContain("speaks Spanish");
+  });
+});
+
+describe("audit log keeps no typed text", () => {
+  it("a refused request is logged with the field name only, never the value sent", async () => {
+    const env = {};
+    const out = await runMatch(env, { ...EXAMPLE_1, state: "maria.lopez@example.com" }, { careTeam: false, source: "match", now: NOW });
+    expect(out.status).toBe(400);
+    const { rows } = await readAudit(env, 1);
+    expect(rows[0].status).toBe("invalid");
+    expect(JSON.stringify(rows[0])).not.toContain("maria");
+    expect(rows[0].request).toEqual({ source: "match", field: "state" });
+  });
+  it("an unknown insurer is logged as 'other'", async () => {
+    const env = {};
+    await runMatch(env, { ...EXAMPLE_1, insurance_provider: "Call Maria Lopez" }, { careTeam: false, source: "match", now: NOW });
+    const { rows } = await readAudit(env, 1);
+    expect((rows[0].request as Record<string, unknown>).insurance_provider).toBe("other");
+    expect(JSON.stringify(rows[0])).not.toContain("Maria");
   });
 });
 

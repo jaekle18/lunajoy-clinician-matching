@@ -224,5 +224,45 @@
     "WI": "Wisconsin",
     "WY": "Wyoming"
   },
-  "states_source": "Served states: LunaJoy's locations page, 'We currently serve the following states' (read 27 Nov 2026)."
+  "states_source": "Served states: LunaJoy's locations page, 'We currently serve the following states' (read 27 Nov 2026).",
+  "supported_languages": [
+    "English",
+    "Haitian Creole",
+    "Hindi",
+    "Korean",
+    "Mandarin",
+    "Portuguese",
+    "Spanish",
+    "Chinese",
+    "Cantonese",
+    "Tagalog",
+    "Vietnamese",
+    "Arabic",
+    "French",
+    "Russian",
+    "German",
+    "Italian",
+    "Polish",
+    "Urdu",
+    "Japanese",
+    "Persian",
+    "Gujarati",
+    "Bengali",
+    "Punjabi",
+    "Telugu",
+    "Tamil",
+    "Somali",
+    "Amharic",
+    "Ukrainian",
+    "Hebrew",
+    "Greek",
+    "Armenian",
+    "Navajo",
+    "American Sign Language"
+  ],
+  "supported_languages_note": "The directory's languages plus common languages spoken in the US; any other value is refused (400), so no free text enters through this field.",
+  "state_aliases": {
+    "district of columbia": "DC",
+    "washington dc": "DC"
+  }
 }

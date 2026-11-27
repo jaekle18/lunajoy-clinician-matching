@@ -112,4 +112,6 @@ export interface Settings {
   states: Record<string, { name: string; time_zone: string }>;
   all_states: Record<string, string>;
   clinical_needs: Record<string, string>;
+  supported_languages: string[];
+  state_aliases: Record<string, string>;
 }

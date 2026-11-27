@@ -158,11 +158,26 @@ await check("Reset of demo bookings: closed without the reviewer key", async () 
   assert(r.status === 401, `status ${r.status}`);
   return "401";
 });
-await check("Free text refused where a name belongs (language, insurer)", async () => {
-  const a = await call("/match", { method: "POST", body: { ...EX1, language: "maria@example.com" } });
-  const b = await call("/match", { method: "POST", body: { ...EX1, insurance_provider: "call 555-0100 <b>" } });
+await check("Free text refused where a name belongs (language from a fixed list, insurer needs letters)", async () => {
+  const a = await call("/match", { method: "POST", body: { ...EX1, language: "Jane Doe" } });
+  const b = await call("/match", { method: "POST", body: { ...EX1, insurance_provider: "555-0100" } });
+  const c = await call("/match", { method: "POST", body: { ...EX1, language: "spanish", insurance_provider: "aetna" } });
   assert(a.status === 400 && a.json.field === "language" && b.status === 400 && b.json.field === "insurance_provider", `${a.status} ${b.status}`);
-  return "400 language, 400 insurance_provider";
+  assert(c.json.results[0].explanation.includes("In network with Aetna") && c.json.results[0].explanation.includes("Speaks Spanish"), c.json.results[0].explanation);
+  return "400 'Jane Doe', 400 '555-0100'; 'spanish'/'aetna' read 'Speaks Spanish', 'In network with Aetna'";
+});
+await check("D.C. in LunaJoy's own spelling ('Washington D.C')", async () => {
+  const r = await call("/match", { method: "POST", body: { ...EX1, state: "Washington D.C", gender_preference: "no_preference", language: "English" } });
+  assert(r.status === 200 && r.json.state === "DC", `${r.status} ${r.text.slice(0, 120)}`);
+  return `${r.json.results.length} results in DC`;
+});
+await check("Every API route answers JSON for any method; unknown paths answer 404", async () => {
+  const a = await call("/match");
+  const b = await call("/book");
+  const c = await call("/no-such-page");
+  assert(a.status === 405 && a.type.includes("application/json") && b.status === 405 && b.type.includes("application/json"), `${a.status} ${b.status}`);
+  assert(c.status === 404, `unknown path ${c.status}`);
+  return "GET /match 405 JSON, GET /book 405 JSON, unknown path 404";
 });
 await check("Booking: unknown and paused clinicians are refused", async () => {
   const a = await call("/book", { method: "POST", body: { clinician_id: "c_999" } });
@@ -175,6 +190,15 @@ if (key) {
     const r = await call("/match", { method: "POST", body: EX1, headers: { "x-reviewer-key": key } });
     assert(r.json.results.every((m) => m.score_breakdown && typeof m.score_breakdown.load_ratio === "number"), "no breakdown");
     return `breakdown on ${r.json.results.length} results`;
+  });
+  await check("Audit log: a refused request keeps only the field name, never the typed value", async () => {
+    const marker = "probe.no.such.person@example.com";
+    await call("/match", { method: "POST", body: { ...EX1, state: marker } });
+    await call("/match", { method: "POST", body: "{not json", raw: true });
+    const r = await call("/audit?limit=5", { headers: { "x-reviewer-key": key } });
+    assert(!JSON.stringify(r.json.rows).includes("probe.no.such.person"), "typed value found in the log");
+    assert(r.json.rows.some((x) => x.status === "invalid" && x.request.field === "body"), "broken JSON not logged");
+    return "typed value absent; broken JSON logged as invalid (field body)";
   });
   await check("Audit log: every match is logged, with no names", async () => {
     const r = await call("/audit?limit=50", { headers: { "x-reviewer-key": key } });

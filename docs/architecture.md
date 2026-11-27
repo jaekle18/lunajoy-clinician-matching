@@ -60,7 +60,7 @@ flowchart LR
 | Component | Where | Job |
 |---|---|---|
 | Web page | `web/` (built into `dist/`) | The patient intake and the ranked results; a care-team view with the score breakdown and the audit log. |
-| API routes | `functions/` | One file per route. Each answers JSON, errors included (`src/server/http.ts`). |
+| API routes | `functions/` | One file per route. Each answers JSON for any method, errors included (`src/server/http.ts`). |
 | One match, end to end | `src/server/run.ts` | Validates the intake, reads the bookings of the last 7 days, runs the engine, writes the audit row. |
 | Matching engine | `src/engine/match.ts`, `time.ts`, `types.ts` | Hard rules, wishes, scoring, ranking, explanations. No I/O: the clock, the data and the booking counts are passed in, so the tests can fix them. |
 | Data source | `src/server/data.ts` | The one place that loads the clinician directory and the settings. Today: the JSON files bundled with the app. |
@@ -78,7 +78,7 @@ A match, step by step:
 6. `runMatch` writes one audit row: the time, the rules version, the status, the structured intake, the ranked clinician ids with their scores, and which wishes were relaxed.
 7. The page shows the ranked cards. Pressing Book calls POST /book, which takes the clinician's next free opening and writes one row to `assignments`. That row is what moves the clinician's load and next opening for the next 7 days; looking at results never writes to it.
 
-The care-team view sends the reviewer key in the `x-reviewer-key` header (a `?key=` query parameter also works, for opening GET /audit in a browser). With the key, POST /match adds the score breakdown to each result, GET /clinicians adds each clinician's bookings and load ratio, and GET /audit opens. GET /health runs example 1 with bookings left out, plus one database read, and answers 200 only when both are right; it is meant for an uptime monitor.
+The care-team view sends the reviewer key in the `x-reviewer-key` header (a `?key=` query parameter also works, for opening GET /audit in a browser). With the key, POST /match adds the score breakdown to each result, GET /clinicians adds each clinician's bookings and load ratio, and GET /audit opens. GET /health runs example 1 with bookings left out, plus one database read, and answers 200 only when both are right; it is meant for an uptime monitor. On a run with no database bound (some local runs), it reports `"database": "memory"` and judges the fixed match alone.
 
 ## Tech stack and why
 
@@ -106,16 +106,16 @@ How a real-time source would plug in (design only, not built):
 
 ## Scalability
 
-- States: a new state is one entry in the settings (`states`, with its time zone) and the licenses on its clinicians. The engine has no state-specific code; the license rule reads each clinician's `licensed_states`.
+- States: a new state is one entry in the settings (`states`, with its time zone) and the licenses on its clinicians. The engine has no state-specific code; the license rule reads each clinician's `licensed_states`, and other spellings of a state ("District of Columbia") are entries in `state_aliases`.
 - Providers: a match filters the directory, then scores each remaining clinician once, so the work grows in step with the number of clinicians. At 61 this is instant. At tens of thousands, the snapshot would be indexed by state, so each match only reads that state's clinicians; with the database bound, the functions keep nothing in memory between requests, so more requests run as more instances.
 - Algorithm complexity: the weights are a table per appointment type and urgency, and a new scored part (such as the clinical match score in the roadmap) is one more column and one more line in the formula. Because the engine is pure and each audit row carries its `rules_version`, a new version can be run beside the old one on the same requests and compared before it goes live.
 
 ## Privacy and security
 
 - The intake has no field for a name, contact detail, date of birth or free-text note. Validation keeps only the known fields, so anything else in a request is dropped before matching and before logging.
-- `language` and `insurance_provider` accept plain names only (letters, spaces and a few name characters, up to 40 and 60 characters), so an e-mail address, a phone number or a note is refused with a 400. A name not in the directory still works for matching (an unknown insurer counts as out of network), but the audit log stores it as "other": the log only ever holds the directory's own names.
+- `language` must be one of a fixed list (the directory's languages plus common languages spoken in the US, in `data/settings.json`, shown by GET /meta); anything else is refused with a 400, so no name or note can enter through it. `insurance_provider` is a short name with letters (up to 60 characters); an insurer outside the directory still works for matching (it counts as out of network), but the audit log stores it as "other": the log only ever holds the directory's own names. A refused request is logged with the name of the field that failed, never the value that was sent.
 - GET /clinicians shows the directory without caseloads: weekly capacity, booked hours and the raw scheduling offset are internal and appear only in the care-team view.
 - The audit log is readable only with the reviewer key. Without a key configured on the server, nobody can read it.
 - GET /match/explain builds its sentence from fixed templates, not from an AI model, so no patient detail leaves the system.
 - The score breakdown is returned only in the care-team view; the patient sees the score and the plain reasons.
-- Every route answers JSON even when something unexpected breaks, so no error page leaks internals.
+- Every API route answers JSON, for any method and even when something unexpected breaks (a method a route does not take answers 405), so no error page leaks internals. A path that is neither the page nor an API route answers 404.

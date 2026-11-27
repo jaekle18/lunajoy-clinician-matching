@@ -43,3 +43,5 @@ export function isCareTeam(request: Request, env: Env): boolean {
 export function newId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 }
+
+export const methodNotAllowed = () => json({ error: "method not allowed", field: "method" }, 405);

@@ -4,7 +4,7 @@
 //          &appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate
 import { explainTopMatch } from "../../src/engine/match";
 import { settings } from "../../src/server/data";
-import { json, preflight, safely, type Env } from "../../src/server/http";
+import { json, preflight, safely, type Env, methodNotAllowed } from "../../src/server/http";
 import { runMatch } from "../../src/server/run";
 
 const LISTS = ["clinical_needs", "preferred_time_slots", "exclude_clinician_ids"];
@@ -29,3 +29,6 @@ export const onRequestGet: PagesFunction<Env> = ({ request, env }) =>
   });
 
 export const onRequestOptions: PagesFunction<Env> = async () => preflight();
+
+// Any other method: a JSON answer, never the web page.
+export const onRequest: PagesFunction<Env> = async () => methodNotAllowed();

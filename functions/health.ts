@@ -2,7 +2,7 @@
 // and one database read. 200 only when both are right.
 import { matchClinicians } from "../src/engine/match";
 import { clinicians, settings } from "../src/server/data";
-import { json, safely, type Env } from "../src/server/http";
+import { json, safely, type Env, methodNotAllowed } from "../src/server/http";
 import { databaseOk } from "../src/server/store";
 
 const FIXED = {
@@ -23,3 +23,6 @@ export const onRequestGet: PagesFunction<Env> = ({ env }) =>
       ok ? 200 : 503,
     );
   });
+
+// Any other method: a JSON answer, never the web page.
+export const onRequest: PagesFunction<Env> = async () => methodNotAllowed();

@@ -368,7 +368,11 @@ export default function App() {
             <Segmented
               name="Appointment type"
               value={form.appointment_type}
-              onChange={(v) => set("appointment_type", v)}
+              onChange={(v) => {
+                const next = { ...form, appointment_type: v };
+                setForm(next);
+                if (res) submit(next);
+              }}
               options={[{ key: "therapy", label: "Therapy" }, { key: "medication", label: "Medication" }]}
             />
           </div>

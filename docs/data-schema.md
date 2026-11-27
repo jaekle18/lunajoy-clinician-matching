@@ -108,7 +108,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 
 ## Database tables (D1, migrations/0001_audit.sql)
 
-`match_log`: one row per match request, including the ones that fail validation.
+`match_log`: one row per match request, including the ones that fail validation (for those, `request_json` holds only the source and the name of the field that failed, e.g. `{"source": "match", "field": "state"}`; a body that is not JSON is `"field": "body"`).
 
 | Column | Type | Content |
 |---|---|---|

@@ -41,14 +41,17 @@ export interface MatchContext {
 
 const norm = (s: unknown) => (typeof s === "string" ? s.trim().toLowerCase() : "");
 
+/** Lower case, punctuation removed, spaces collapsed: "Washington, D.C." -> "washington dc". */
+const plain = (s: unknown) =>
+  typeof s === "string" ? s.toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim() : "";
+
 export function normalizeState(raw: unknown, settings: Settings): string | null {
-  const v = norm(raw);
+  const v = plain(raw);
   if (!v) return null;
   for (const [code, name] of Object.entries(settings.all_states)) {
-    if (v === code.toLowerCase() || v === name.toLowerCase()) return code;
+    if (v === code.toLowerCase() || v === plain(name)) return code;
   }
-  if (v === "dc" || v === "washington dc" || v === "district of columbia") return "DC";
-  return null;
+  return settings.state_aliases?.[v] ?? null;
 }
 
 function normalizeGender(raw: unknown): GenderPreference | null {
@@ -82,15 +85,19 @@ export function validateIntake(
   if (!state) return { error: `unknown state: ${String(b.state).slice(0, 40)}`, field: "state" };
 
   if (typeof b.language !== "string" || !b.language.trim()) return { error: "language is required", field: "language" };
-  // Structured values only: the intake has no place for names, contact details or notes.
-  if (!/^[\p{L} '-]{2,40}$/u.test(b.language.trim())) return { error: "language must be a language name", field: "language" };
+  // Structured values only: the language comes from a fixed list, so no name, contact detail or note enters here.
+  const typedLanguage = b.language.trim().toLowerCase();
+  const language = settings.supported_languages.find((l) => l.toLowerCase() === typedLanguage);
+  if (!language) return { error: "language is not supported (see GET /meta for the list)", field: "language" };
 
   const gender = normalizeGender(b.gender_preference);
   if (!gender) return { error: "gender_preference must be female, male, non_binary or no_preference", field: "gender_preference" };
 
   if (typeof b.insurance_provider !== "string" || !b.insurance_provider.trim())
     return { error: "insurance_provider is required (use \"Self-pay\" if none)", field: "insurance_provider" };
-  if (!/^[\p{L}\p{N} &.'\/-]{2,60}$/u.test(b.insurance_provider.trim()))
+  // An insurer outside the directory is allowed (it counts as out of network), but only as a short name with letters.
+  const insurerText = b.insurance_provider.trim();
+  if (!/^[\p{L}\p{N} &.'\/-]{2,60}$/u.test(insurerText) || (insurerText.match(/\p{L}/gu) ?? []).length < 2)
     return { error: "insurance_provider must be an insurer name", field: "insurance_provider" };
 
   const type = norm(b.appointment_type) as AppointmentType;
@@ -138,7 +145,7 @@ export function validateIntake(
   return {
     intake: {
       state,
-      language: b.language.trim(),
+      language,
       gender_preference: gender,
       insurance_provider: b.insurance_provider.trim(),
       appointment_type: type,
@@ -262,12 +269,13 @@ function score(c: Clinician, intake: PatientIntake, settings: Settings, ctx: Mat
 // ---------------------------------------------------------------- the match
 
 export function matchClinicians(
-  intake: PatientIntake,
+  intakeIn: PatientIntake,
   clinicians: Clinician[],
   settings: Settings,
   ctx: MatchContext,
   notes: string[] = [],
 ): MatchResponse {
+  let intake = intakeIn;
   const stateCode = intake.state;
   const stateName = settings.all_states[stateCode] ?? stateCode;
   const timeZone = settings.states[stateCode]?.time_zone ?? "America/New_York";
@@ -277,6 +285,12 @@ export function matchClinicians(
     state: stateCode,
     notes: [...notes],
   };
+
+  // The insurer as the directory spells it ("aetna" -> "Aetna"), so the reasons read cleanly.
+  const insurerName = isSelfPay(intake.insurance_provider)
+    ? SELF_PAY
+    : (knownInsurers(clinicians).find((i) => sameName(i, intake.insurance_provider)) ?? intake.insurance_provider);
+  intake = { ...intake, insurance_provider: insurerName };
 
   // 2. Hard rules, never relaxed.
   const roles = settings.roles_by_appointment_type[intake.appointment_type];

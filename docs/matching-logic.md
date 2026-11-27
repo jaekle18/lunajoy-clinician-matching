@@ -4,7 +4,7 @@ The engine lives in `src/engine/match.ts`. It is a set of pure functions: the AP
 
 ## Order of operations
 
-1. Validate and normalize the intake (`validateIntake`). A state is accepted as a two-letter code or a full name in any case ("fl", "FL", "Florida"). Unknown clinical needs are dropped with a note; an unknown time slot, appointment type or urgency is a 400 error naming the field, and so is a language or insurer that is not a plain name (an e-mail address, a phone number or a note). For a medication appointment, clinical needs are ignored, with the note "Clinical needs are not used for medication appointments; the prescriber reviews them at the first visit."
+1. Validate and normalize the intake (`validateIntake`). A state is accepted as a two-letter code or a full name in any case ("fl", "FL", "Florida"). Unknown clinical needs are dropped with a note; an unknown time slot, appointment type or urgency is a 400 error naming the field, and so is a language outside the fixed list (GET /meta shows it) or an insurer that is not a short name with letters. A state also matches without its punctuation ("Washington D.C", "D.C."). For a medication appointment, clinical needs are ignored, with the note "Clinical needs are not used for medication appointments; the prescriber reviews them at the first visit."
 2. Apply the hard rules, which are never relaxed (below).
 3. Apply the patient's wishes, gender and language, relaxing them in a fixed order only when nothing fits.
 4. Score every remaining clinician from 0 to 100.

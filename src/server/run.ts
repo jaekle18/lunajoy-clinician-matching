@@ -16,7 +16,8 @@ export async function runMatch(
   if ("error" in v) {
     await writeAudit(env, {
       id, at: now.toISOString(), rules_version: settings.rules_version, status: "invalid",
-      request: { source: opts.source, error: v.error, field: v.field }, result: [], relaxed: [],
+      // Only which field failed: the value a client typed is never stored.
+      request: { source: opts.source, field: v.field }, result: [], relaxed: [],
     });
     return { status: 400, body: v };
   }
@@ -26,7 +27,7 @@ export async function runMatch(
   // The intake is structured data only: no name, contact detail or free text is accepted or stored.
   // Language and insurer are logged by their directory names; anything typed that is not in the directory is "other".
   const canon = (value: string, known: string[]) => known.find((k) => k.toLowerCase() === value.toLowerCase()) ?? "other";
-  const languages = [...new Set(clinicians.flatMap((c) => c.languages))];
+  const languages = settings.supported_languages;
   await writeAudit(env, {
     id, at: now.toISOString(), rules_version: settings.rules_version, status: res.status,
     request: {
@@ -39,4 +40,12 @@ export async function runMatch(
     relaxed: res.relaxed.map((r) => r.wish),
   });
   return { status: 200, body: res };
+}
+
+/** A request whose body is not JSON at all: logged as invalid, with nothing of what was sent. */
+export async function logInvalidBody(env: Env, source: "match" | "book"): Promise<void> {
+  await writeAudit(env, {
+    id: newId("m"), at: new Date().toISOString(), rules_version: settings.rules_version, status: "invalid",
+    request: { source, field: "body" }, result: [], relaxed: [],
+  });
 }

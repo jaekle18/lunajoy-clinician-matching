@@ -24,7 +24,7 @@ Patients who wait days for a first appointment may not start care at all. A clin
 - Safety first: a state license is never relaxed. Nobody is shown a clinician who cannot legally treat them.
 - Every score is explained: each result carries a one-line reason, and the care team can see the points behind it.
 - No clinician is overloaded: each booking uses up the clinician's next opening and adds to their week, so new patients flow to clinicians with room.
-- Privacy by default: the intake has no field for a name, contact detail or note; language and insurer accept plain names only; clinicians' caseloads stay internal; the audit log is readable only with the reviewer key.
+- Privacy by default: the intake has no field for a name, contact detail or note; the language comes from a fixed list and the log keeps insurers by their directory names; a refused request is logged without the value sent; clinicians' caseloads stay internal; the audit log is readable only with the reviewer key.
 
 ## How matching works
 
@@ -38,7 +38,7 @@ The full formula, the weights tables, the tie-breaks and four worked examples: [
 
 ## API
 
-Base URL: https://lunajoy-clinician-matching.pages.dev. Every route answers JSON, errors included: `{"error": "...", "field": "..."}` with status 400 for a bad request, 401 for a missing reviewer key, 409 for booking a clinician who is not taking new patients, and 500 for an unexpected failure.
+Base URL: https://lunajoy-clinician-matching.pages.dev. Every API route answers JSON, errors included: `{"error": "...", "field": "..."}` with status 400 for a bad request, 401 for a missing reviewer key, 405 for a method the route does not take, 409 for booking a clinician who is not taking new patients, and 500 for an unexpected failure. Any other path answers 404.
 
 POST /match returns the ranked clinicians for an intake.
 
@@ -102,7 +102,7 @@ GET /meta returns the lists the intake form offers (states and whether each is s
 curl -s https://lunajoy-clinician-matching.pages.dev/meta
 ```
 
-GET /health runs one fixed match (example 1, with bookings left out) and one database read; it answers 200 only when Ana Torres comes first with 93 and the database answers, otherwise 503.
+GET /health runs one fixed match (example 1, with bookings left out) and one database read; it answers 200 only when Ana Torres comes first with 93 and the database answers, otherwise 503. (A local run without a database reports `"database": "memory"`.)
 
 ```bash
 curl -s https://lunajoy-clinician-matching.pages.dev/health
@@ -133,7 +133,7 @@ The engine tests (Vitest, in `tests/`) run against the real mock data with a fix
 - The backend priorities: sooner availability ranks higher; in network ranks above out of network; insurer names match whole ("BCBS" is not "BCBS Medicaid"); immediate urgency weighs availability more than flexible; looking twice gives the same list; ten bookings spread across three near-equal clinicians.
 - Bookings on the real data: ten patients like example 1 who each book their first card do not all land on one clinician, and a booking moves the clinician's next opening later and lowers their score.
 - The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; when everyone is booked beyond 7 days the list still comes, with every card marked not available.
-- Privacy: an e-mail address, a phone number or a note in the language or insurer field is refused.
+- Privacy: a language outside the fixed list ("Jane Doe") and an insurer without letters ("555-0100") are refused; a refused request is logged with the field name only, never the value sent; an unknown insurer is logged as "other"; insurers and languages read as the directory spells them ("aetna" reads "Aetna"); D.C. is understood in its common spellings.
 - Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the 7-day booking window.
 - A randomized run (`tests/fuzz.test.ts`): 3,000 random intakes across all states, languages, insurers, bookings and hours of the day; the engine never throws, and every result is licensed in the patient's state, scored 0 to 100, sorted, explained, of the right role, and keeps every wish that was not named as relaxed.
 
