@@ -125,7 +125,7 @@ Then open http://localhost:8788. `npm start` builds the web page, creates the lo
 
 ## Tests
 
-The engine tests (Vitest, in `tests/engine.test.ts`) run against the real mock data with a fixed clock (Saturday 28 November 2026, 10:00 AM Eastern), so every worked example holds at any hour. They cover:
+The engine tests (Vitest, in `tests/`) run against the real mock data with a fixed clock (Saturday 28 November 2026, 10:00 AM Eastern), so every worked example holds at any hour. They cover:
 
 - The worked examples: Ana Torres 93 and Laura Kim 51; Rachel Green 73 and James Patel 57; Ohio with no list; rounding half up (92.5 to 93, 56.5 to 57).
 - The hard rules: every result in every served state is licensed there, for therapy and medication; medication ignores clinical needs and matches only prescribers; therapy matches only therapists and psychologists; a clinician paused by the care team is never matched; a clinician excluded by a re-match is not offered again.
@@ -135,6 +135,7 @@ The engine tests (Vitest, in `tests/engine.test.ts`) run against the real mock d
 - The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; when everyone is booked beyond 7 days the list still comes, with every card marked not available.
 - Privacy: an e-mail address, a phone number or a note in the language or insurer field is refused.
 - Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the 7-day booking window.
+- A randomized run (`tests/fuzz.test.ts`): 3,000 random intakes across all states, languages, insurers, bookings and hours of the day; the engine never throws, and every result is licensed in the patient's state, scored 0 to 100, sorted, explained, of the right role, and keeps every wish that was not named as relaxed.
 
 `npm run test:tz` runs the same tests under two time zones (UTC and America/Asuncion).
 
@@ -158,7 +159,7 @@ migrations/0001_audit.sql   the two database tables: match_log (audit) and assig
 scripts/acceptance.mjs      checks a running deployment against the challenge's requirements
 src/engine/                 the matching engine: types, rules and scoring, time zones (no I/O)
 src/server/                 the data source, HTTP helpers, one match end to end, the store, the mock scheduler
-tests/engine.test.ts        the engine tests
+tests/                      the engine tests and a randomized run
 web/                        the React + TypeScript front end (Vite)
 vite.config.ts              builds web/ into dist/
 vitest.config.ts            runs the tests in tests/
