@@ -1,0 +1,34 @@
+// One match, end to end, as the routes run it: validate, read recent assignments, match, write the audit row.
+import { matchClinicians, validateIntake } from "../engine/match";
+import type { MatchResponse, ValidationError } from "../engine/types";
+import { clinicians, settings } from "./data";
+import { newId, type Env } from "./http";
+import { assignedCounts, writeAudit } from "./store";
+
+export async function runMatch(
+  env: Env,
+  body: unknown,
+  opts: { careTeam: boolean; source: "match" | "explain"; now?: Date },
+): Promise<{ status: 200; body: MatchResponse } | { status: 400; body: ValidationError }> {
+  const now = opts.now ?? new Date();
+  const id = newId("m");
+  const v = validateIntake(body, settings);
+  if ("error" in v) {
+    await writeAudit(env, {
+      id, at: now.toISOString(), rules_version: settings.rules_version, status: "invalid",
+      request: { source: opts.source, error: v.error, field: v.field }, result: [], relaxed: [],
+    });
+    return { status: 400, body: v };
+  }
+  const since = new Date(now.getTime() - settings.load.assignment_window_days * 24 * 3600 * 1000).toISOString();
+  const counts = await assignedCounts(env, since);
+  const res = matchClinicians(v.intake, clinicians, settings, { now, assignedCounts: counts, includeBreakdown: opts.careTeam, matchId: id }, v.notes);
+  // The intake is structured data only: no name, contact detail or free text is accepted or stored.
+  await writeAudit(env, {
+    id, at: now.toISOString(), rules_version: settings.rules_version, status: res.status,
+    request: { source: opts.source, ...v.intake },
+    result: res.results.map((r) => ({ clinician_id: r.clinician_id, score: r.matching_score })),
+    relaxed: res.relaxed.map((r) => r.wish),
+  });
+  return { status: 200, body: res };
+}

@@ -1,0 +1,228 @@
+{
+  "rules_version": "weights-v1",
+  "weights": {
+    "therapy": {
+      "flexible": {
+        "availability": 30,
+        "insurance": 25,
+        "clinical_needs": 20,
+        "time_slots": 10,
+        "load": 15
+      },
+      "immediate": {
+        "availability": 40,
+        "insurance": 25,
+        "clinical_needs": 15,
+        "time_slots": 5,
+        "load": 15
+      }
+    },
+    "medication": {
+      "flexible": {
+        "availability": 40,
+        "insurance": 30,
+        "clinical_needs": 0,
+        "time_slots": 15,
+        "load": 15
+      },
+      "immediate": {
+        "availability": 50,
+        "insurance": 30,
+        "clinical_needs": 0,
+        "time_slots": 5,
+        "load": 15
+      }
+    }
+  },
+  "availability_tiers": [
+    {
+      "within_minutes": 60,
+      "points": 1.0,
+      "label": "real-time (within 1 hour)"
+    },
+    {
+      "within_minutes": 1440,
+      "points": 0.85,
+      "label": "within 24 hours"
+    },
+    {
+      "within_minutes": 4320,
+      "points": 0.65,
+      "label": "within 72 hours"
+    },
+    {
+      "within_minutes": 10080,
+      "points": 0.25,
+      "label": "within 7 days"
+    }
+  ],
+  "available_within_minutes": 4320,
+  "relax_order": [
+    "gender_preference",
+    "language"
+  ],
+  "load": {
+    "session_hours": 1,
+    "assignment_window_days": 7
+  },
+  "score_rounding": "half_up",
+  "max_results": 10,
+  "overrides": {
+    "paused_clinician_ids": [
+      "c_060"
+    ],
+    "note": "Care-team overrides: paused clinicians (leave, caseload review) are never matched."
+  },
+  "roles_by_appointment_type": {
+    "therapy": [
+      "therapist",
+      "psychologist"
+    ],
+    "medication": [
+      "psychiatrist",
+      "psychiatric_nurse_practitioner",
+      "physician_assistant"
+    ]
+  },
+  "time_slots": {
+    "mornings": {
+      "label": "Mornings",
+      "hours": "8:00-12:00"
+    },
+    "afternoons": {
+      "label": "Afternoons",
+      "hours": "12:00-17:00"
+    },
+    "evenings": {
+      "label": "Evenings",
+      "hours": "17:00-21:00"
+    },
+    "weekends": {
+      "label": "Weekends",
+      "hours": "Sat-Sun"
+    }
+  },
+  "states": {
+    "AK": {
+      "name": "Alaska",
+      "time_zone": "America/Anchorage"
+    },
+    "CA": {
+      "name": "California",
+      "time_zone": "America/Los_Angeles"
+    },
+    "DC": {
+      "name": "Washington, D.C.",
+      "time_zone": "America/New_York"
+    },
+    "FL": {
+      "name": "Florida",
+      "time_zone": "America/New_York"
+    },
+    "GA": {
+      "name": "Georgia",
+      "time_zone": "America/New_York"
+    },
+    "IL": {
+      "name": "Illinois",
+      "time_zone": "America/Chicago"
+    },
+    "MD": {
+      "name": "Maryland",
+      "time_zone": "America/New_York"
+    },
+    "NC": {
+      "name": "North Carolina",
+      "time_zone": "America/New_York"
+    },
+    "NJ": {
+      "name": "New Jersey",
+      "time_zone": "America/New_York"
+    },
+    "NY": {
+      "name": "New York",
+      "time_zone": "America/New_York"
+    },
+    "PA": {
+      "name": "Pennsylvania",
+      "time_zone": "America/New_York"
+    },
+    "TX": {
+      "name": "Texas",
+      "time_zone": "America/Chicago"
+    },
+    "VA": {
+      "name": "Virginia",
+      "time_zone": "America/New_York"
+    }
+  },
+  "clinical_needs": {
+    "anxiety": "Anxiety",
+    "depression": "Depression",
+    "trauma": "Trauma",
+    "perinatal": "Perinatal mental health",
+    "postpartum": "Postpartum depression",
+    "infertility": "Infertility",
+    "birth_trauma": "Birth trauma",
+    "grief": "Grief",
+    "menopause": "Menopause",
+    "life_transitions": "Life transitions",
+    "ocd": "OCD",
+    "adhd": "ADHD",
+    "couples": "Couples therapy"
+  },
+  "all_states": {
+    "AL": "Alabama",
+    "AK": "Alaska",
+    "AZ": "Arizona",
+    "AR": "Arkansas",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DE": "Delaware",
+    "DC": "Washington, D.C.",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "IA": "Iowa",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "ME": "Maine",
+    "MD": "Maryland",
+    "MA": "Massachusetts",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MS": "Mississippi",
+    "MO": "Missouri",
+    "MT": "Montana",
+    "NE": "Nebraska",
+    "NV": "Nevada",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NY": "New York",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VT": "Vermont",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WV": "West Virginia",
+    "WI": "Wisconsin",
+    "WY": "Wyoming"
+  },
+  "states_source": "Served states: LunaJoy's locations page, 'We currently serve the following states' (read 27 Nov 2026)."
+}

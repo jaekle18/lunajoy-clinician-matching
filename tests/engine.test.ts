@@ -1,0 +1,257 @@
+import { describe, expect, it } from "vitest";
+import cliniciansJson from "../data/clinicians.json";
+import settingsJson from "../data/settings.json";
+import { explainTopMatch, matchClinicians, roundScore, validateIntake } from "../src/engine/match";
+import { formatDay, formatLocal, nextOpening } from "../src/engine/time";
+import type { Clinician, MatchResponse, PatientIntake, Settings } from "../src/engine/types";
+import { addAssignment, assignedCounts } from "../src/server/store";
+
+const clinicians = cliniciansJson as Clinician[];
+const settings = settingsJson as unknown as Settings;
+// A fixed "now" (Sat 28 Nov 2026, 10:00 AM Eastern) so every worked example holds at any hour of any day.
+const NOW = new Date("2026-11-28T15:00:00Z");
+
+function run(body: Record<string, unknown>, counts: Record<string, number> = {}, data = clinicians): MatchResponse {
+  const v = validateIntake(body, settings);
+  if ("error" in v) throw new Error(`invalid intake: ${v.error}`);
+  return matchClinicians(v.intake, data, settings, { now: NOW, assignedCounts: counts, includeBreakdown: true }, v.notes);
+}
+
+const EXAMPLE_1 = {
+  state: "FL", language: "Spanish", gender_preference: "female", insurance_provider: "Aetna",
+  appointment_type: "therapy", clinical_needs: ["anxiety", "perinatal"], preferred_time_slots: ["mornings"], urgency_level: "immediate",
+};
+const EXAMPLE_2 = {
+  state: "GA", language: "English", gender_preference: "no_preference", insurance_provider: "Medicaid",
+  appointment_type: "medication", clinical_needs: [], preferred_time_slots: ["evenings"], urgency_level: "flexible",
+};
+
+/** The invariant behind the whole product: nobody is ever shown a clinician who is not licensed in their state. */
+function stateRuleViolations(res: MatchResponse, truth: Clinician[]): string[] {
+  const byId = new Map(truth.map((c) => [c.id, c]));
+  return res.results.filter((r) => !byId.get(r.clinician_id)?.licensed_states.includes(res.state)).map((r) => r.clinician_id);
+}
+
+describe("worked examples (docs/matching-logic.md)", () => {
+  it("example 1: Florida, Spanish, female, Aetna, therapy, immediate -> Ana Torres 93 first, Laura Kim 51", () => {
+    const res = run(EXAMPLE_1);
+    expect(res.status).toBe("ok");
+    expect(res.results[0].full_name).toBe("Ana Torres");
+    expect(res.results[0].matching_score).toBe(93);
+    expect(res.results[0].availability).toBe(true);
+    const laura = res.results.find((r) => r.full_name === "Laura Kim");
+    expect(laura?.matching_score).toBe(51);
+    expect(laura?.explanation).toContain("Out of network with Aetna");
+  });
+
+  it("example 2: Georgia, Medicaid, medication -> Rachel Green 73 first, James Patel 57 second", () => {
+    const res = run(EXAMPLE_2);
+    expect(res.results.map((r) => [r.full_name, r.matching_score]).slice(0, 2)).toEqual([
+      ["Rachel Green", 73],
+      ["James Patel", 57],
+    ]);
+  });
+
+  it("example 3: Ohio is not served -> no list, a care-team message, the state rule is not relaxed", () => {
+    const res = run({ ...EXAMPLE_1, state: "Ohio" });
+    expect(res.status).toBe("no_match");
+    expect(res.results).toHaveLength(0);
+    expect(res.message).toBe("No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up.");
+  });
+
+  it("rounds half up: 92.5 -> 93 and 56.5 -> 57", () => {
+    expect(roundScore(92.5)).toBe(93);
+    expect(roundScore(56.5)).toBe(57);
+    expect(roundScore(50.4)).toBe(50);
+    expect(roundScore(56.49999999999999)).toBe(57); // floating-point noise around a true half
+  });
+});
+
+describe("hard rules", () => {
+  it("every result in every served state is licensed there, for both appointment types", () => {
+    for (const state of Object.keys(settings.states)) {
+      for (const appointment_type of ["therapy", "medication"]) {
+        const res = run({ ...EXAMPLE_1, state, appointment_type, gender_preference: "no_preference", language: "English" });
+        expect(stateRuleViolations(res, clinicians)).toEqual([]);
+      }
+    }
+  });
+
+  it("NEGATIVE CONTROL: the state check catches an engine that ignores licenses", () => {
+    // Plant the bug: pretend every clinician is licensed wherever the patient lives.
+    const broken = clinicians.map((c) => ({ ...c, licensed_states: [...c.licensed_states, "FL"] }));
+    const res = run({ ...EXAMPLE_1, gender_preference: "no_preference" }, {}, broken);
+    expect(stateRuleViolations(res, clinicians).length).toBeGreaterThan(0);
+  });
+
+  it("medication: clinical needs are hidden/ignored and only prescribers are matched", () => {
+    const res = run({ ...EXAMPLE_2, clinical_needs: ["anxiety"] });
+    expect(res.notes.join(" ")).toContain("not used for medication");
+    const prescribers = settings.roles_by_appointment_type.medication;
+    for (const r of res.results) expect(prescribers).toContain(r.role);
+    for (const r of res.results) expect(r.overlapping_attributes.some((a) => a.startsWith("clinical_need"))).toBe(false);
+  });
+
+  it("therapy: only therapists and psychologists are matched", () => {
+    const res = run({ ...EXAMPLE_1, gender_preference: "no_preference", language: "English" });
+    for (const r of res.results) expect(["therapist", "psychologist"]).toContain(r.role);
+  });
+
+  it("a clinician paused by the care team is never matched", () => {
+    const paused = settings.overrides.paused_clinician_ids[0];
+    const c = clinicians.find((x) => x.id === paused)!;
+    for (const state of c.licensed_states) {
+      const type = settings.roles_by_appointment_type.therapy.includes(c.role) ? "therapy" : "medication";
+      const res = run({ ...EXAMPLE_1, state, appointment_type: type, gender_preference: "no_preference", language: "English", clinical_needs: [] });
+      expect(res.results.map((r) => r.clinician_id)).not.toContain(paused);
+    }
+  });
+
+  it("re-matching: an excluded clinician (the one the patient is leaving) is not offered again", () => {
+    const res = run({ ...EXAMPLE_1, exclude_clinician_ids: ["c_001"] });
+    expect(res.results.map((r) => r.clinician_id)).not.toContain("c_001");
+  });
+});
+
+describe("backend prioritization", () => {
+  const base: Clinician = {
+    id: "t_a", full_name: "Test A", credential: "LCSW", role: "therapist", gender: "female", languages: ["English"],
+    licensed_states: ["TX"], insurance_accepted: ["Aetna"], specialties: ["anxiety"], time_slots: ["mornings"],
+    next_opening_offset_minutes: 120, weekly_capacity_hours: 30, booked_hours_this_week: 15, accepting_new_patients: true,
+  };
+  const intake = { state: "TX", language: "English", insurance_provider: "Aetna", appointment_type: "therapy", clinical_needs: ["anxiety"], preferred_time_slots: ["mornings"], urgency_level: "flexible" };
+
+  it("sooner availability ranks higher, all else equal (within 72 h beats 5 days)", () => {
+    const res = run(intake, {}, [{ ...base, id: "t_late", next_opening_offset_minutes: 5 * 24 * 60 }, { ...base, id: "t_soon", next_opening_offset_minutes: 48 * 60 }]);
+    expect(res.results[0].clinician_id).toBe("t_soon");
+  });
+
+  it("in-network ranks higher than out-of-network, all else equal", () => {
+    const res = run(intake, {}, [{ ...base, id: "t_out", insurance_accepted: ["Cigna"] }, { ...base, id: "t_in" }]);
+    expect(res.results[0].clinician_id).toBe("t_in");
+  });
+
+  it("insurer names match whole: 'BCBS' is not 'BCBS Medicaid'", () => {
+    const res = run({ ...intake, insurance_provider: "BCBS" }, {}, [{ ...base, insurance_accepted: ["BCBS Medicaid"] }]);
+    expect(res.results[0].explanation).toContain("Out of network with BCBS");
+  });
+
+  it("immediate urgency weighs availability more than flexible", () => {
+    const soon = { ...base, id: "t_soon", next_opening_offset_minutes: 30, insurance_accepted: ["Cigna"] };
+    const later = { ...base, id: "t_later", next_opening_offset_minutes: 60 * 60 };
+    const flexible = run(intake, {}, [soon, later]);
+    const immediate = run({ ...intake, urgency_level: "immediate" }, {}, [soon, later]);
+    const gap = (r: MatchResponse) => r.results.find((x) => x.clinician_id === "t_soon")!.score_breakdown!.availability;
+    expect(gap(immediate)).toBeGreaterThan(gap(flexible));
+  });
+
+  it("load balancing: ten bookings spread across near-equal clinicians; looking alone changes nothing", () => {
+    const pool = ["t_1", "t_2", "t_3"].map((id) => ({ ...base, id }));
+    const first = run(intake, {}, pool);
+    const again = run(intake, {}, pool);
+    expect(again.results.map((r) => r.clinician_id)).toEqual(first.results.map((r) => r.clinician_id));
+    const counts: Record<string, number> = {};
+    const tops: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const top = run(intake, counts, pool).results[0].clinician_id; // the patient books the first card
+      tops.push(top);
+      counts[top] = (counts[top] ?? 0) + 1;
+    }
+    expect(new Set(tops).size).toBe(3);
+    expect(Math.max(...Object.values(counts))).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("bookings use up availability (real data)", () => {
+  it("ten patients like example 1 who each book their first card do not all land on one clinician", () => {
+    const counts: Record<string, number> = {};
+    const tops: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const top = run(EXAMPLE_1, counts).results[0].clinician_id;
+      tops.push(top);
+      counts[top] = (counts[top] ?? 0) + 1;
+    }
+    expect(tops[0]).toBe("c_001");
+    expect(new Set(tops).size).toBeGreaterThan(1);
+  });
+
+  it("a booking pushes the clinician's next opening one average gap later", () => {
+    const ana = clinicians.find((c) => c.id === "c_001")!;
+    const before = run(EXAMPLE_1, {}).results.find((r) => r.clinician_id === "c_001")!;
+    const after = run(EXAMPLE_1, { c_001: 3 }).results.find((r) => r.clinician_id === "c_001")!;
+    expect(new Date(after.next_available).getTime()).toBeGreaterThan(new Date(before.next_available).getTime());
+    expect(after.matching_score).toBeLessThan(before.matching_score);
+    expect(ana.weekly_capacity_hours - ana.booked_hours_this_week).toBe(15); // 15 free sessions -> 672 minutes per booking
+  });
+});
+
+describe("fallbacks", () => {
+  it("no Portuguese-speaking clinician in Georgia: language is relaxed and named", () => {
+    const res = run({ ...EXAMPLE_1, state: "GA", language: "Portuguese", gender_preference: "no_preference" });
+    expect(res.status).toBe("ok");
+    expect(res.results.length).toBeGreaterThan(0);
+    expect(res.relaxed.map((r) => r.wish)).toEqual(["language"]);
+    expect(res.relaxed[0].message).toContain("No Portuguese-speaking clinician is licensed in Georgia");
+  });
+
+  it("gender is relaxed before language", () => {
+    const res = run({ ...EXAMPLE_1, gender_preference: "non_binary" });
+    expect(res.relaxed[0]?.wish).toBe("gender_preference");
+    for (const r of res.results) expect(r.overlapping_attributes).toContain("language: Spanish");
+  });
+
+  it("everyone booked beyond 7 days: the list still comes, every card says not available", () => {
+    const res = run(EXAMPLE_1, {}, clinicians.map((c) => ({ ...c, next_opening_offset_minutes: 10 * 24 * 60 })));
+    expect(res.results.length).toBeGreaterThan(0);
+    for (const r of res.results) expect(r.availability).toBe(false);
+  });
+});
+
+describe("validation", () => {
+  it("missing state -> a 400-style error naming the field", () => {
+    const { state: _omit, ...rest } = EXAMPLE_1;
+    expect(validateIntake(rest, settings)).toEqual({ error: "state is required", field: "state" });
+  });
+  it("state accepts codes and names in any case", () => {
+    for (const s of ["fl", "FL", "Florida", "florida"]) {
+      const v = validateIntake({ ...EXAMPLE_1, state: s }, settings);
+      expect("intake" in v && v.intake.state).toBe("FL");
+    }
+  });
+  it("unknown time slot and bad appointment type are rejected", () => {
+    expect(validateIntake({ ...EXAMPLE_1, preferred_time_slots: ["midnight"] }, settings)).toMatchObject({ field: "preferred_time_slots" });
+    expect(validateIntake({ ...EXAMPLE_1, appointment_type: "coaching" }, settings)).toMatchObject({ field: "appointment_type" });
+  });
+});
+
+describe("time zones (Cloudflare runs in UTC; patients see their own state's time)", () => {
+  it("an opening late in the Eastern evening is 'Today' for a Florida patient, even when UTC is already tomorrow", () => {
+    const now = new Date("2026-11-28T02:30:00Z"); // 9:30 PM EST on Fri 27 Nov; already Sat 28 Nov in UTC
+    const opening = nextOpening(now, 45); // 03:15 UTC = 10:15 PM EST
+    expect(formatLocal(opening, now, "America/New_York")).toBe("Today 10:15 PM EST");
+    expect(formatLocal(opening, now, "America/Anchorage")).toBe("Today 6:15 PM AKST");
+    expect(formatDay(opening, now, "America/New_York")).toBe("today");
+    expect(formatDay(new Date(opening.getTime() + 24 * 3600 * 1000), now, "America/New_York")).toBe("tomorrow");
+  });
+});
+
+describe("explain", () => {
+  it("builds one sentence about the top match from templates", () => {
+    const text = explainTopMatch(run(EXAMPLE_1), settings);
+    expect(text.startsWith("Ana Torres, LMHC is your best match (score 93 of 100): licensed in Florida, in network with Aetna")).toBe(true);
+    expect(text).toContain("speaks Spanish");
+  });
+});
+
+describe("assignments window (memory store)", () => {
+  it("bookings older than 7 days no longer count toward load", async () => {
+    const env = {};
+    const day = 24 * 3600 * 1000;
+    await addAssignment(env, { id: "a1", clinician_id: "t_window", at: new Date(NOW.getTime() - 8 * day).toISOString(), slot: "" });
+    await addAssignment(env, { id: "a2", clinician_id: "t_window", at: new Date(NOW.getTime() - 1 * day).toISOString(), slot: "" });
+    const counts = await assignedCounts(env, new Date(NOW.getTime() - 7 * day).toISOString());
+    expect(counts["t_window"]).toBe(1);
+  });
+});
+
+export type { PatientIntake };

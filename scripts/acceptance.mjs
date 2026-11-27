@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+// Acceptance checks against a running deployment, one per requirement of the challenge brief.
+// Usage:
+//   node scripts/acceptance.mjs https://lunajoy-clinician-matching.pages.dev
+//   REVIEWER_KEY=... node scripts/acceptance.mjs <base-url>            (adds the care-team checks)
+//   node scripts/acceptance.mjs http://localhost:8788 --allow-writes     (adds booking/load checks; never on live)
+const base = (process.argv[2] ?? "http://localhost:8788").replace(/\/$/, "");
+const allowWrites = process.argv.includes("--allow-writes");
+const key = process.env.REVIEWER_KEY ?? "";
+const results = [];
+
+async function call(path, { method = "GET", body, headers = {}, raw = false } = {}) {
+  const r = await fetch(base + path, {
+    method,
+    headers: { "content-type": "application/json", "user-agent": "acceptance-check/1.0", ...headers },
+    body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+  });
+  const text = await r.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: r.status, json, text, type: r.headers.get("content-type") ?? "", headers: r.headers };
+}
+
+async function check(name, fn) {
+  try {
+    const detail = await fn();
+    results.push({ name, ok: true, detail: detail ?? "" });
+  } catch (e) {
+    results.push({ name, ok: false, detail: String(e.message ?? e) });
+  }
+}
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+const EX1 = { state: "FL", language: "Spanish", gender_preference: "female", insurance_provider: "Aetna", appointment_type: "therapy", clinical_needs: ["anxiety", "perinatal"], preferred_time_slots: ["mornings"], urgency_level: "immediate" };
+const EX2 = { state: "GA", language: "English", gender_preference: "no_preference", insurance_provider: "Medicaid", appointment_type: "medication", clinical_needs: [], preferred_time_slots: ["evenings"], urgency_level: "flexible" };
+
+const all = (await call("/clinicians")).json?.clinicians ?? [];
+const byId = new Map(all.map((c) => [c.id, c]));
+
+await check("Page: loads, carries the safety line and no-index", async () => {
+  const r = await call("/");
+  assert(r.status === 200, `status ${r.status}`);
+  assert(r.text.includes('name="robots" content="noindex'), "no noindex meta");
+  const robots = await call("/robots.txt");
+  assert(robots.text.includes("Disallow: /"), "robots.txt does not disallow");
+  return "200, noindex, robots disallow";
+});
+await check("GET /health: fixed match and database read", async () => {
+  const r = await call("/health");
+  assert(r.status === 200 && r.json?.ok === true, `status ${r.status} ${r.text.slice(0, 200)}`);
+  return `${r.json.fixed_match.top} ${r.json.fixed_match.score}, database ${r.json.database}`;
+});
+await check("GET /clinicians: returns the clinician mock data", async () => {
+  const r = await call("/clinicians");
+  assert(r.status === 200 && r.json.count >= 50, `count ${r.json?.count}`);
+  for (const c of r.json.clinicians) for (const f of ["id", "full_name", "licensed_states", "insurance_accepted", "languages", "specialties"]) assert(f in c, `${c.id} lacks ${f}`);
+  return `${r.json.count} clinicians`;
+});
+await check("GET /clinicians?state=fl: filter by state, any case", async () => {
+  const r = await call("/clinicians?state=fl");
+  assert(r.status === 200 && r.json.count > 0, "none");
+  assert(r.json.clinicians.every((c) => c.licensed_states.includes("FL")), "a clinician not licensed in FL");
+  return `${r.json.count} in Florida`;
+});
+await check("POST /match: ranked list with the brief's output fields (worked example 1)", async () => {
+  const r = await call("/match", { method: "POST", body: EX1 });
+  assert(r.status === 200 && r.json.status === "ok", `status ${r.status}`);
+  const top = r.json.results[0];
+  assert(top.full_name === "Ana Torres" && top.matching_score === 93, `top ${top.full_name} ${top.matching_score}`);
+  for (const m of r.json.results) {
+    assert(typeof m.full_name === "string" && m.full_name, "full_name");
+    assert(Number.isInteger(m.matching_score) && m.matching_score >= 0 && m.matching_score <= 100, "matching_score");
+    assert(typeof m.explanation === "string" && m.explanation.length > 10, "explanation");
+    assert(typeof m.availability === "boolean", "availability");
+    assert(Array.isArray(m.overlapping_attributes) && m.overlapping_attributes.length > 0, "overlapping_attributes");
+    assert(!("score_breakdown" in m), "backend breakdown visible to patient");
+  }
+  const scores = r.json.results.map((m) => m.matching_score);
+  assert(scores.every((s, i) => i === 0 || scores[i - 1] >= s), "not sorted by score");
+  return `${r.json.results.length} results, Ana Torres 93 first, sorted, no backend breakdown`;
+});
+await check("POST /match: worked example 2 (medication, Medicaid)", async () => {
+  const r = await call("/match", { method: "POST", body: EX2 });
+  const top2 = r.json.results.slice(0, 2).map((m) => `${m.full_name} ${m.matching_score}`);
+  assert(top2.join(" | ") === "Rachel Green 73 | James Patel 57", top2.join(" | "));
+  return top2.join(", ");
+});
+await check("Hard rule: only clinicians licensed in the patient's state, every served state, both types", async () => {
+  const states = ["AK", "CA", "DC", "FL", "GA", "IL", "MD", "NC", "NJ", "NY", "PA", "TX", "VA"];
+  let n = 0;
+  for (const state of states) for (const appointment_type of ["therapy", "medication"]) {
+    const r = await call("/match", { method: "POST", body: { ...EX1, state, appointment_type, gender_preference: "no_preference", language: "English" } });
+    for (const m of r.json.results) { n++; assert(byId.get(m.clinician_id)?.licensed_states.includes(state), `${m.clinician_id} not licensed in ${state}`); }
+  }
+  return `${n} results across 26 requests, all licensed`;
+});
+await check("Medication: clinical needs ignored, only prescribers", async () => {
+  const r = await call("/match", { method: "POST", body: { ...EX2, clinical_needs: ["anxiety"] } });
+  assert(r.json.notes.some((n) => n.includes("not used for medication")), "no note");
+  const prescribers = ["psychiatrist", "psychiatric_nurse_practitioner", "physician_assistant"];
+  assert(r.json.results.every((m) => prescribers.includes(m.role)), "non-prescriber matched");
+  assert(r.json.results.every((m) => !m.overlapping_attributes.some((a) => a.startsWith("clinical_need"))), "needs used");
+  return `${r.json.results.length} prescribers, needs ignored with a note`;
+});
+await check("No clinician in the state: a care-team message, no list (Ohio)", async () => {
+  const r = await call("/match", { method: "POST", body: { ...EX1, state: "Ohio" } });
+  assert(r.json.status === "no_match" && r.json.results.length === 0, "list returned");
+  assert(r.json.message === "No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up.", r.json.message);
+  return r.json.message;
+});
+await check("Fallback: language relaxed and named (Portuguese in Georgia)", async () => {
+  const r = await call("/match", { method: "POST", body: { ...EX1, state: "GA", language: "Portuguese", gender_preference: "no_preference" } });
+  assert(r.json.results.length > 0, "empty");
+  assert(r.json.relaxed.map((x) => x.wish).join() === "language", JSON.stringify(r.json.relaxed));
+  return r.json.relaxed[0].message;
+});
+await check("Validation: missing state answers 400 JSON naming the field", async () => {
+  const { state, ...rest } = EX1;
+  const r = await call("/match", { method: "POST", body: rest });
+  assert(r.status === 400 && r.json.field === "state", `${r.status} ${r.text}`);
+  return r.text.replace(/\s+/g, " ");
+});
+await check("Validation: broken JSON answers 400 JSON, not an HTML page", async () => {
+  const r = await call("/match", { method: "POST", body: "{not json", raw: true });
+  assert(r.status === 400 && r.type.includes("application/json") && r.json, `${r.status} ${r.type}`);
+  return `${r.status} ${r.json.error}`;
+});
+await check("GET /match/explain: natural-language explanation of the top match", async () => {
+  const q = "state=FL&language=Spanish&gender_preference=female&insurance_provider=Aetna&appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate";
+  const r = await call(`/match/explain?${q}`);
+  assert(r.status === 200 && r.json.explanation.startsWith("Ana Torres, LMHC is your best match (score 93 of 100)"), r.text.slice(0, 200));
+  return r.json.explanation;
+});
+await check("CORS: preflight answers for API clients", async () => {
+  const r = await call("/match", { method: "OPTIONS" });
+  assert(r.status === 204 && r.headers.get("access-control-allow-origin") === "*", `${r.status}`);
+  return "204, allow-origin *";
+});
+await check("GET /meta: the form's lists come from the data", async () => {
+  const r = await call("/meta");
+  assert(r.json.states.length === 51 && r.json.insurers.includes("Self-pay") && r.json.clinical_needs.length > 5, "lists");
+  return `${r.json.states.filter((s) => s.served).length} served states, ${r.json.insurers.length} insurers, ${r.json.languages.length} languages`;
+});
+await check("Audit log: closed without the reviewer key", async () => {
+  const r = await call("/audit");
+  assert(r.status === 401, `status ${r.status}`);
+  return "401";
+});
+await check("Booking: unknown and paused clinicians are refused", async () => {
+  const a = await call("/book", { method: "POST", body: { clinician_id: "c_999" } });
+  const b = await call("/book", { method: "POST", body: { clinician_id: "c_060" } });
+  assert(a.status === 400 && b.status === 409, `${a.status} ${b.status}`);
+  return "400 unknown, 409 paused";
+});
+if (key) {
+  await check("Care-team view: score breakdown only with the reviewer key", async () => {
+    const r = await call("/match", { method: "POST", body: EX1, headers: { "x-reviewer-key": key } });
+    assert(r.json.results.every((m) => m.score_breakdown && typeof m.score_breakdown.load_ratio === "number"), "no breakdown");
+    return `breakdown on ${r.json.results.length} results`;
+  });
+  await check("Audit log: every match is logged, with no names", async () => {
+    const r = await call("/audit?limit=50", { headers: { "x-reviewer-key": key } });
+    assert(r.status === 200 && r.json.total > 0, `status ${r.status}`);
+    const text = JSON.stringify(r.json.rows);
+    for (const c of all) assert(!text.includes(c.full_name), `a name in the log: ${c.full_name}`);
+    assert(r.json.rows.some((x) => x.status === "invalid") && r.json.rows.some((x) => x.status === "no_match"), "statuses missing");
+    return `${r.json.total} rows, statuses ok/no_match/invalid present, no names`;
+  });
+}
+if (allowWrites) {
+  await check("Load balancing: bookings move patients to near-equal clinicians; looking changes nothing", async () => {
+    const body = { ...EX1, gender_preference: "no_preference", language: "English", clinical_needs: ["anxiety"], preferred_time_slots: [], urgency_level: "flexible", state: "NY" };
+    const a = await call("/match", { method: "POST", body });
+    const b = await call("/match", { method: "POST", body });
+    assert(JSON.stringify(a.json.results.map((m) => m.clinician_id)) === JSON.stringify(b.json.results.map((m) => m.clinician_id)), "looking changed the order");
+    const tops = [];
+    for (let i = 0; i < 10; i++) {
+      const r = await call("/match", { method: "POST", body });
+      const top = r.json.results[0].clinician_id;
+      tops.push(top);
+      const k = await call("/book", { method: "POST", body: { clinician_id: top } });
+      assert(k.status === 200 && k.json.booked === true && k.json.mock === true, `book ${k.status}`);
+    }
+    const distinct = new Set(tops).size;
+    assert(distinct >= 2, `all ten bookings went to ${tops[0]}`);
+    return `10 bookings spread over ${distinct} clinicians`;
+  });
+}
+
+const failed = results.filter((r) => !r.ok);
+for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? `  ->  ${r.detail}` : ""}`);
+console.log(`\n${results.length - failed.length} of ${results.length} checks passed against ${base}`);
+process.exit(failed.length ? 1 : 0);

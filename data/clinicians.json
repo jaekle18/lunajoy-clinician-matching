@@ -1,0 +1,2220 @@
+[
+  {
+    "id": "c_001",
+    "full_name": "Ana Torres",
+    "credential": "LMHC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Cigna",
+      "Sunshine Health",
+      "Medicaid"
+    ],
+    "specialties": [
+      "anxiety",
+      "perinatal",
+      "postpartum",
+      "depression"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 45,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 15,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_002",
+    "full_name": "Laura Kim",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish",
+      "Korean"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "UnitedHealthcare",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "anxiety",
+      "life_transitions"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 2880,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 5,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_003",
+    "full_name": "Rachel Green",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Medicaid",
+      "CareSource Georgia",
+      "Aetna",
+      "Amerigroup"
+    ],
+    "specialties": [
+      "anxiety",
+      "depression",
+      "postpartum",
+      "adhd"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 1200,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 12,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_004",
+    "full_name": "James Patel",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "male",
+    "languages": [
+      "English",
+      "Hindi"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Medicaid",
+      "BCBS",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "depression",
+      "anxiety",
+      "ocd",
+      "perinatal"
+    ],
+    "time_slots": [
+      "evenings",
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 7200,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 18,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_005",
+    "full_name": "Monica Hayes",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Cigna"
+    ],
+    "specialties": [
+      "adhd",
+      "anxiety"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 14400,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 20,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_006",
+    "full_name": "Sofia Ramirez",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Humana",
+      "Sunshine Health"
+    ],
+    "specialties": [
+      "anxiety",
+      "depression",
+      "trauma"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 1800,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 20,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_007",
+    "full_name": "Valeria Castillo",
+    "credential": "LMFT",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish",
+      "Portuguese"
+    ],
+    "licensed_states": [
+      "NJ",
+      "NY"
+    ],
+    "insurance_accepted": [
+      "Horizon BCBS",
+      "Aetna",
+      "Cigna",
+      "Fidelis Care"
+    ],
+    "specialties": [
+      "couples",
+      "perinatal",
+      "anxiety",
+      "infertility"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 360,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 10,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_008",
+    "full_name": "Hannah Richardson",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "AK"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "BCBS",
+      "Cigna",
+      "Humana",
+      "Medicare",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "adhd",
+      "ocd"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 20,
+    "accepting_new_patients": false,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_009",
+    "full_name": "Olivia Rogers",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "AK"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Humana",
+      "Medicaid",
+      "Medicare",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "depression",
+      "trauma",
+      "infertility",
+      "couples"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 45,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 33,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_010",
+    "full_name": "Ashley Reed",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "AK"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Humana",
+      "Medicaid",
+      "Medicare",
+      "UnitedHealthcare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "perinatal",
+      "anxiety"
+    ],
+    "time_slots": [
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 3600,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 28,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_011",
+    "full_name": "Alicia Robinson",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "Humana",
+      "Molina Healthcare",
+      "Oscar Health",
+      "Wellcare"
+    ],
+    "specialties": [
+      "anxiety",
+      "depression",
+      "perinatal"
+    ],
+    "time_slots": [
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 1140,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 19,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_012",
+    "full_name": "Jonathan Flores",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "male",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Cigna",
+      "Medicaid",
+      "Medicare",
+      "Molina Healthcare"
+    ],
+    "specialties": [
+      "trauma",
+      "life_transitions",
+      "postpartum",
+      "ocd",
+      "depression"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 3600,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 15,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_013",
+    "full_name": "Olivia Kim",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "Medicaid",
+      "Molina Healthcare",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "infertility",
+      "ocd",
+      "postpartum"
+    ],
+    "time_slots": [
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 30,
+    "weekly_capacity_hours": 32,
+    "booked_hours_this_week": 30,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_014",
+    "full_name": "Brianna Reed",
+    "credential": "DO",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Haitian Creole"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Medicare",
+      "Molina Healthcare"
+    ],
+    "specialties": [
+      "perinatal",
+      "ocd",
+      "adhd",
+      "menopause"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 30,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 16,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_015",
+    "full_name": "Priya King",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Mandarin"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "Medicare",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "perinatal",
+      "postpartum",
+      "anxiety"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 4200,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 19,
+    "accepting_new_patients": false,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_016",
+    "full_name": "Leah Campbell",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "CA"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "BCBS",
+      "Molina Healthcare",
+      "Oscar Health",
+      "Wellcare"
+    ],
+    "specialties": [
+      "postpartum",
+      "adhd"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 2160,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 18,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_017",
+    "full_name": "Erin King",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish",
+      "Mandarin"
+    ],
+    "licensed_states": [
+      "DC"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "CareFirst BCBS",
+      "Medicare",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "depression",
+      "postpartum"
+    ],
+    "time_slots": [
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 300,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 26,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_018",
+    "full_name": "Danielle Adams",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "DC",
+      "MD"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "CareFirst BCBS",
+      "Cigna",
+      "Humana",
+      "Optum",
+      "Wellcare"
+    ],
+    "specialties": [
+      "adhd",
+      "depression"
+    ],
+    "time_slots": [
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 5,
+    "accepting_new_patients": false,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_019",
+    "full_name": "Marcus Cox",
+    "credential": "PsyD",
+    "role": "psychologist",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "DC"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "CareFirst BCBS",
+      "Humana",
+      "Medicaid",
+      "Optum"
+    ],
+    "specialties": [
+      "perinatal",
+      "menopause"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 15840,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 26,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_020",
+    "full_name": "Brianna Campbell",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "Medicaid",
+      "Sunshine Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "life_transitions",
+      "menopause",
+      "depression",
+      "couples"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 1500,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 7,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_021",
+    "full_name": "Brianna Hernandez",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Medicare",
+      "Molina Healthcare",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "perinatal",
+      "anxiety",
+      "ocd"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 1020,
+    "weekly_capacity_hours": 35,
+    "booked_hours_this_week": 7,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_022",
+    "full_name": "Grace Diaz",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "Molina Healthcare",
+      "Optum"
+    ],
+    "specialties": [
+      "anxiety",
+      "ocd",
+      "postpartum",
+      "menopause"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 12960,
+    "weekly_capacity_hours": 32,
+    "booked_hours_this_week": 24,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_023",
+    "full_name": "Priya Lewis",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Medicare",
+      "Optum",
+      "Wellcare"
+    ],
+    "specialties": [
+      "couples",
+      "depression",
+      "ocd",
+      "birth_trauma"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 7,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_024",
+    "full_name": "Priya Phillips",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish",
+      "Mandarin"
+    ],
+    "licensed_states": [
+      "FL"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "BCBS",
+      "Humana",
+      "Medicare",
+      "Oscar Health",
+      "Sunshine Health"
+    ],
+    "specialties": [
+      "depression",
+      "menopause",
+      "anxiety",
+      "perinatal"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 34,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_025",
+    "full_name": "Rebecca Allen",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "Medicare",
+      "Optum",
+      "Wellcare"
+    ],
+    "specialties": [
+      "trauma",
+      "perinatal",
+      "menopause",
+      "postpartum",
+      "life_transitions"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 3120,
+    "weekly_capacity_hours": 32,
+    "booked_hours_this_week": 8,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_026",
+    "full_name": "Nicole Scott",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "BCBS",
+      "CareSource Georgia",
+      "Medicaid",
+      "Medicare",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "menopause",
+      "postpartum",
+      "ocd",
+      "couples",
+      "anxiety"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 45,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 15,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_027",
+    "full_name": "Daniel Evans",
+    "credential": "LMFT",
+    "role": "therapist",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "Amerigroup",
+      "BCBS",
+      "CareSource Georgia",
+      "Optum",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "depression",
+      "anxiety",
+      "ocd"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 1800,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 9,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_028",
+    "full_name": "Daniel Nelson",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "GA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Amerigroup",
+      "Humana",
+      "Medicare",
+      "Molina Healthcare",
+      "Oscar Health",
+      "Wellcare"
+    ],
+    "specialties": [
+      "depression",
+      "life_transitions"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 32,
+    "booked_hours_this_week": 30,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_029",
+    "full_name": "Maria Reyes",
+    "credential": "LPC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "IL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Cigna",
+      "Humana",
+      "Meridian",
+      "Molina Healthcare",
+      "Optum"
+    ],
+    "specialties": [
+      "couples",
+      "birth_trauma",
+      "postpartum",
+      "life_transitions"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 27,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_030",
+    "full_name": "Rachel Parker",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "IL"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "Humana",
+      "Meridian",
+      "Molina Healthcare",
+      "Optum",
+      "Wellcare"
+    ],
+    "specialties": [
+      "depression",
+      "anxiety",
+      "postpartum"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 20160,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 30,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_031",
+    "full_name": "Daniel Hernandez",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "IL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "Cigna",
+      "Humana",
+      "Meridian",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "life_transitions",
+      "trauma"
+    ],
+    "time_slots": [
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 16,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_032",
+    "full_name": "James Scott",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "male",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "IL"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "BCBS",
+      "Cigna",
+      "Medicare",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "menopause",
+      "depression"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 600,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 14,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_033",
+    "full_name": "Aisha Bailey",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "MD"
+    ],
+    "insurance_accepted": [
+      "Humana",
+      "Medicaid",
+      "Optum",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "anxiety",
+      "infertility",
+      "trauma"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 20160,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 14,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_034",
+    "full_name": "Olivia Baker",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "MD",
+      "VA"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "CareFirst BCBS",
+      "Humana",
+      "UnitedHealthcare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "menopause",
+      "adhd"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 600,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 9,
+    "accepting_new_patients": false,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_035",
+    "full_name": "Tiffany Howard",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "MD"
+    ],
+    "insurance_accepted": [
+      "CareFirst BCBS",
+      "Humana",
+      "Medicaid",
+      "Molina Healthcare"
+    ],
+    "specialties": [
+      "birth_trauma",
+      "postpartum"
+    ],
+    "time_slots": [
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 36,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_036",
+    "full_name": "James Chen",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NC"
+    ],
+    "insurance_accepted": [
+      "Alliance Health",
+      "Ambetter",
+      "Humana",
+      "Medicaid",
+      "Molina Healthcare",
+      "UnitedHealthcare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "depression",
+      "adhd",
+      "ocd",
+      "anxiety"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 15,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 19,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_037",
+    "full_name": "Leah Robinson",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NC",
+      "VA"
+    ],
+    "insurance_accepted": [
+      "Alliance Health",
+      "Amerigroup",
+      "CareFirst BCBS",
+      "Carolina Complete Health",
+      "Medicare",
+      "Molina Healthcare",
+      "Optum",
+      "Oscar Health",
+      "Partners Health",
+      "Trillium Health"
+    ],
+    "specialties": [
+      "ocd",
+      "birth_trauma",
+      "perinatal",
+      "couples"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 1080,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 13,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_038",
+    "full_name": "Tiffany Garcia",
+    "credential": "DO",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NC"
+    ],
+    "insurance_accepted": [
+      "Alliance Health",
+      "Ambetter",
+      "Carolina Complete Health",
+      "Medicaid",
+      "Molina Healthcare",
+      "Oscar Health",
+      "UnitedHealthcare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "depression",
+      "adhd",
+      "anxiety"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 12,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_039",
+    "full_name": "Jonathan Okafor",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NC"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Carolina Complete Health",
+      "Medicaid",
+      "Partners Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "postpartum",
+      "menopause"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 7200,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 31,
+    "accepting_new_patients": false,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_040",
+    "full_name": "Taylor Nelson",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "non_binary",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NC"
+    ],
+    "insurance_accepted": [
+      "Carolina Complete Health",
+      "Humana",
+      "Medicaid",
+      "Molina Healthcare",
+      "Optum",
+      "Oscar Health",
+      "Partners Health",
+      "Trillium Health"
+    ],
+    "specialties": [
+      "perinatal",
+      "trauma"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 420,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 8,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_041",
+    "full_name": "Ravi Collins",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NJ"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "Horizon BCBS",
+      "Humana",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "depression",
+      "postpartum",
+      "anxiety",
+      "perinatal"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 17280,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 14,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_042",
+    "full_name": "Yesenia Ward",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "NJ"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "Cigna",
+      "Molina Healthcare"
+    ],
+    "specialties": [
+      "ocd",
+      "anxiety",
+      "grief",
+      "postpartum",
+      "infertility"
+    ],
+    "time_slots": [
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 3,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_043",
+    "full_name": "Grace Murphy",
+    "credential": "DO",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "NJ"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Horizon BCBS",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "menopause",
+      "anxiety",
+      "adhd"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 2340,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 9,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_044",
+    "full_name": "Alicia Richardson",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NY"
+    ],
+    "insurance_accepted": [
+      "Humana",
+      "Medicare",
+      "Optum",
+      "Oscar Health",
+      "UnitedHealthcare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "couples",
+      "infertility",
+      "life_transitions"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 780,
+    "weekly_capacity_hours": 28,
+    "booked_hours_this_week": 23,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_045",
+    "full_name": "Camila Young",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "NJ",
+      "NY"
+    ],
+    "insurance_accepted": [
+      "Humana",
+      "Medicaid",
+      "Wellcare"
+    ],
+    "specialties": [
+      "depression",
+      "postpartum"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 4200,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 8,
+    "accepting_new_patients": false,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_046",
+    "full_name": "Natalie Morgan",
+    "credential": "LMHC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "NY"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "Emblem Health",
+      "Fidelis Care",
+      "Medicare",
+      "Optum",
+      "Oscar Health"
+    ],
+    "specialties": [
+      "anxiety",
+      "grief",
+      "ocd",
+      "perinatal",
+      "depression"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 45,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 3,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_047",
+    "full_name": "Jessica Nelson",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "NJ",
+      "NY",
+      "PA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "BCBS",
+      "Cigna",
+      "Emblem Health",
+      "Fidelis Care",
+      "Geisinger Health Plan",
+      "Horizon BCBS",
+      "Humana",
+      "Molina Healthcare",
+      "Optum",
+      "PA Health & Wellness"
+    ],
+    "specialties": [
+      "ocd",
+      "anxiety"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 840,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 8,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_048",
+    "full_name": "Valentina Patel",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NY"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Cigna",
+      "Fidelis Care",
+      "Humana",
+      "Medicare",
+      "Wellcare"
+    ],
+    "specialties": [
+      "grief",
+      "trauma",
+      "perinatal",
+      "couples"
+    ],
+    "time_slots": [
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 7200,
+    "weekly_capacity_hours": 40,
+    "booked_hours_this_week": 35,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_049",
+    "full_name": "Gabriela Turner",
+    "credential": "LCSW",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "PA"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Geisinger Health Plan",
+      "Humana",
+      "Medicaid",
+      "Medicare",
+      "Molina Healthcare",
+      "Optum",
+      "PA Health & Wellness"
+    ],
+    "specialties": [
+      "trauma",
+      "perinatal",
+      "infertility",
+      "couples"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 35,
+    "booked_hours_this_week": 18,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_050",
+    "full_name": "Aisha Brown",
+    "credential": "DO",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "NY",
+      "PA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "BCBS",
+      "Emblem Health",
+      "Fidelis Care",
+      "Geisinger Health Plan",
+      "Humana",
+      "Medicaid",
+      "PA Health & Wellness"
+    ],
+    "specialties": [
+      "menopause",
+      "adhd",
+      "ocd"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 30,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 12,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_051",
+    "full_name": "Camila Martinez",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "PA"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "BCBS",
+      "Cigna",
+      "Geisinger Health Plan",
+      "Molina Healthcare",
+      "Optum"
+    ],
+    "specialties": [
+      "depression",
+      "adhd"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 960,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 17,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_052",
+    "full_name": "Erin Murphy",
+    "credential": "LMFT",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "PA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "BCBS",
+      "Geisinger Health Plan",
+      "Humana",
+      "Keystone First",
+      "Optum",
+      "Oscar Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "trauma",
+      "infertility",
+      "postpartum"
+    ],
+    "time_slots": [
+      "mornings",
+      "afternoons",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 5760,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 19,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_053",
+    "full_name": "Daniel Lewis",
+    "credential": "LMFT",
+    "role": "therapist",
+    "gender": "male",
+    "languages": [
+      "English",
+      "Spanish",
+      "Haitian Creole"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Humana",
+      "Superior HealthPlan",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "infertility",
+      "depression",
+      "postpartum",
+      "ocd"
+    ],
+    "time_slots": [
+      "mornings",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 7200,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 17,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_054",
+    "full_name": "Jonathan Robinson",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "male",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Medicaid",
+      "Wellcare"
+    ],
+    "specialties": [
+      "perinatal",
+      "postpartum"
+    ],
+    "time_slots": [
+      "afternoons"
+    ],
+    "next_opening_offset_minutes": 480,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 13,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_055",
+    "full_name": "Grace Scott",
+    "credential": "PA-C",
+    "role": "physician_assistant",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "Cigna",
+      "Medicaid",
+      "Medicare"
+    ],
+    "specialties": [
+      "postpartum",
+      "perinatal",
+      "adhd"
+    ],
+    "time_slots": [
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 2940,
+    "weekly_capacity_hours": 35,
+    "booked_hours_this_week": 16,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_056",
+    "full_name": "Marcus Lopez",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "Cigna",
+      "Humana",
+      "Medicare",
+      "Molina Healthcare",
+      "Optum",
+      "Superior HealthPlan"
+    ],
+    "specialties": [
+      "perinatal",
+      "ocd"
+    ],
+    "time_slots": [
+      "mornings"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 25,
+    "booked_hours_this_week": 15,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_057",
+    "full_name": "Tiffany Wright",
+    "credential": "LMHC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "Ambetter",
+      "Cigna",
+      "Humana",
+      "Molina Healthcare",
+      "Oscar Health",
+      "Superior HealthPlan"
+    ],
+    "specialties": [
+      "trauma",
+      "infertility",
+      "couples",
+      "anxiety"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 11520,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 25,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_058",
+    "full_name": "Priya Walker",
+    "credential": "MD",
+    "role": "psychiatrist",
+    "gender": "female",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "TX"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Ambetter",
+      "Cigna",
+      "Medicaid",
+      "Optum",
+      "Oscar Health",
+      "Superior HealthPlan"
+    ],
+    "specialties": [
+      "adhd",
+      "anxiety"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings",
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 8640,
+    "weekly_capacity_hours": 20,
+    "booked_hours_this_week": 18,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_059",
+    "full_name": "Ravi Phillips",
+    "credential": "PMHNP-BC",
+    "role": "psychiatric_nurse_practitioner",
+    "gender": "male",
+    "languages": [
+      "English"
+    ],
+    "licensed_states": [
+      "MD",
+      "NC",
+      "VA"
+    ],
+    "insurance_accepted": [
+      "Alliance Health",
+      "Ambetter",
+      "Amerigroup",
+      "BCBS",
+      "CareFirst BCBS",
+      "Cigna",
+      "Partners Health"
+    ],
+    "specialties": [
+      "perinatal",
+      "adhd",
+      "postpartum",
+      "anxiety"
+    ],
+    "time_slots": [
+      "weekends"
+    ],
+    "next_opening_offset_minutes": 3480,
+    "weekly_capacity_hours": 24,
+    "booked_hours_this_week": 21,
+    "accepting_new_patients": true,
+    "trauma_informed": false,
+    "lgbtq_affirming": true
+  },
+  {
+    "id": "c_060",
+    "full_name": "Priya Baker",
+    "credential": "LMFT",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "DC",
+      "VA"
+    ],
+    "insurance_accepted": [
+      "BCBS",
+      "CareFirst BCBS",
+      "Medicare",
+      "Optum"
+    ],
+    "specialties": [
+      "ocd",
+      "perinatal",
+      "birth_trauma",
+      "anxiety",
+      "depression"
+    ],
+    "time_slots": [
+      "afternoons",
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 240,
+    "weekly_capacity_hours": 32,
+    "booked_hours_this_week": 14,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  },
+  {
+    "id": "c_061",
+    "full_name": "Alicia Nguyen",
+    "credential": "LMHC",
+    "role": "therapist",
+    "gender": "female",
+    "languages": [
+      "English",
+      "Spanish"
+    ],
+    "licensed_states": [
+      "DC",
+      "MD",
+      "NC",
+      "VA"
+    ],
+    "insurance_accepted": [
+      "Aetna",
+      "Alliance Health",
+      "Ambetter",
+      "CareFirst BCBS",
+      "Medicaid",
+      "Molina Healthcare",
+      "Oscar Health",
+      "Partners Health",
+      "Trillium Health",
+      "UnitedHealthcare"
+    ],
+    "specialties": [
+      "ocd",
+      "couples",
+      "life_transitions",
+      "trauma",
+      "perinatal"
+    ],
+    "time_slots": [
+      "evenings"
+    ],
+    "next_opening_offset_minutes": 660,
+    "weekly_capacity_hours": 30,
+    "booked_hours_this_week": 5,
+    "accepting_new_patients": true,
+    "trauma_informed": true,
+    "lgbtq_affirming": false
+  }
+]

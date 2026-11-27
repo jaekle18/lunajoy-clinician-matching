@@ -1,0 +1,10 @@
+# Cloudflare Pages project: static site (dist/) + Pages Functions (functions/) + D1 audit database.
+name = "lunajoy-clinician-matching"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lunajoy-match-audit"
+database_id = "df5bb36c-89bb-4f3d-86bc-f7a302cae6a1"
+migrations_dir = "migrations"
