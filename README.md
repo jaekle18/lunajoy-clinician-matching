@@ -112,7 +112,7 @@ Every field, response and table: [docs/data-schema.md](docs/data-schema.md).
 
 ## Run it locally
 
-You need Node.js. No Cloudflare account is needed: the page, the API and a local SQLite copy of the database all run on your machine.
+You need Node.js 22 or later. No Cloudflare account is needed: the page, the API and a local SQLite copy of the database all run on your machine.
 
 ```bash
 npm install
