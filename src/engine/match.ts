@@ -160,7 +160,7 @@ export function validateIntake(
 
 // ---------------------------------------------------------------- scoring
 
-function isSelfPay(insurance: string): boolean {
+export function isSelfPay(insurance: string): boolean {
   const v = norm(insurance).replace(/[\s_-]+/g, "");
   return v === "selfpay" || v === "none" || v === "cash";
 }
@@ -273,9 +273,18 @@ export function matchClinicians(
   clinicians: Clinician[],
   settings: Settings,
   ctx: MatchContext,
-  notes: string[] = [],
+  notesIn: string[] = [],
 ): MatchResponse {
   let intake = intakeIn;
+  let notes = notesIn;
+  // The insurer as the directory spells it ("aetna" -> "Aetna"), so the reasons read cleanly. An insurer the directory
+  // does not know is never repeated back: it reads "your insurer", and a note offers a coverage check.
+  const knownInsurer = knownInsurers(clinicians).find((i) => sameName(i, intake.insurance_provider));
+  const selfPayIntake = isSelfPay(intake.insurance_provider);
+  const unknownInsurer = !selfPayIntake && !knownInsurer;
+  intake = { ...intake, insurance_provider: selfPayIntake ? SELF_PAY : (knownInsurer ?? intake.insurance_provider) };
+  if (unknownInsurer) notes = [...notes, "This insurer is not on our network list yet; every clinician is shown as out of network. Our care team can check your coverage."];
+
   const stateCode = intake.state;
   const stateName = settings.all_states[stateCode] ?? stateCode;
   const timeZone = settings.states[stateCode]?.time_zone ?? "America/New_York";
@@ -285,12 +294,6 @@ export function matchClinicians(
     state: stateCode,
     notes: [...notes],
   };
-
-  // The insurer as the directory spells it ("aetna" -> "Aetna"), so the reasons read cleanly.
-  const insurerName = isSelfPay(intake.insurance_provider)
-    ? SELF_PAY
-    : (knownInsurers(clinicians).find((i) => sameName(i, intake.insurance_provider)) ?? intake.insurance_provider);
-  intake = { ...intake, insurance_provider: insurerName };
 
   // 2. Hard rules, never relaxed.
   const roles = settings.roles_by_appointment_type[intake.appointment_type];
@@ -385,6 +388,7 @@ export function matchClinicians(
 
     const reasons: string[] = [`Licensed in ${stateName}`];
     if (selfPay) reasons.push("Self-pay");
+    else if (unknownInsurer) reasons.push("Out of network with your insurer");
     else reasons.push(s.inNetwork ? `In network with ${intake.insurance_provider}` : `Out of network with ${intake.insurance_provider}`);
     reasons.push(s.offset <= 60 ? "Available within the hour" : `Next opening ${day}`);
     if (!sameName(intake.language, "English") && s.c.languages.some((l) => sameName(l, intake.language)))

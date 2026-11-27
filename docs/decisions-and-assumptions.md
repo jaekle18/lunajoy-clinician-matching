@@ -23,6 +23,7 @@ The sheet lists language and gender as filters the patient can set ("Gender (opt
 - Time slots: the share of the patient's preferred slots the clinician offers earns points. A clinician without the preferred slot still appears, lower down, because a near miss on time beats no clinician.
 - Insurance: in network earns the insurance points; out of network earns none, and the reasons say "Out of network with {insurer}". Out-of-network clinicians still appear because a patient may choose to pay for themselves. A self-pay patient gets the insurance points with every clinician.
 - Insurer names are compared whole, ignoring case: "BCBS" never matches "BCBS Medicaid".
+- An insurer the directory does not know still gets a list, every clinician out of network, with the reason "Out of network with your insurer" and a note that the care team can check coverage. The name typed is never repeated back or logged ("other").
 
 ## Medication: needs ignored, prescribers only
 

@@ -7,9 +7,9 @@ The types live in `src/engine/types.ts` and are shared by the engine, the API an
 | Field | Type | Required | Accepted values |
 |---|---|---|---|
 | `state` | string | yes | two-letter code or full name, any case ("FL", "fl", "Florida"); "DC", "Washington DC" and "District of Columbia" all mean DC |
-| `language` | string | yes | any language name, compared whole and ignoring case with the clinician's languages |
+| `language` | string | yes | one of the supported languages (`supported_languages` in the settings, listed by GET /meta: the directory's languages plus common languages spoken in the US), any case; anything else answers 400 |
 | `gender_preference` | string | no (default `no_preference`) | `female`, `male`, `non_binary`, `no_preference` (also "woman", "man", "nonbinary", "any", "none") |
-| `insurance_provider` | string | yes | an insurer name, compared whole and ignoring case; `Self-pay` (or "none", "cash") when the patient pays |
+| `insurance_provider` | string | yes | an insurer name with letters, compared whole and ignoring case; `Self-pay` (or "none", "cash") when the patient pays; an insurer the directory does not know counts as out of network, is shown as "your insurer" (never repeated back) with a coverage note, and is logged as "other" |
 | `appointment_type` | string | yes | `therapy` or `medication` |
 | `clinical_needs` | list of strings | no | keys or labels from the settings: `anxiety`, `depression`, `trauma`, `perinatal`, `postpartum`, `infertility`, `birth_trauma`, `grief`, `menopause`, `life_transitions`, `ocd`, `adhd`, `couples`. Unknown ones are dropped with a note. Ignored, with a note, for medication. |
 | `preferred_time_slots` | list of strings | no | `mornings`, `afternoons`, `evenings`, `weekends`; an unknown slot is a 400 error |
@@ -103,7 +103,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 - POST /book, body `{"clinician_id": "c_061"}`: `{"booked": true, "clinician_id": "c_061", "slot": "2026-11-29T02:00:00.000Z", "mock": true, "full_name": "Alicia Nguyen", "credential": "LMHC"}` (the slot shown is for the fixed clock). An unknown id answers 400; a paused clinician or one not taking new patients answers 409.
 - POST /book/reset (reviewer key): clears the demo's bookings so the worked examples hold again; the audit log is kept. `{"reset": true, "bookings_removed": 3}`; without the key, 401.
 - GET /audit (reviewer key): `{"total", "showing", "rows": [...]}`, newest first; without the key, 401.
-- GET /meta: `rules_version`; `states` (all 50 states and DC, each `{"code", "name", "served"}`); `languages`; `insurers` (plus "Self-pay"); `clinical_needs` (`{"key", "label"}`); `time_slots` (`{"key", "label", "hours"}`).
+- GET /meta: `rules_version`; `states` (all 50 states and DC, each `{"code", "name", "served"}`); `languages` (the directory's, offered by the form); `supported_languages` (every language the API accepts); `insurers` (plus "Self-pay"); `clinical_needs` (`{"key", "label"}`); `time_slots` (`{"key", "label", "hours"}`).
 - GET /health: `{"ok": true, "rules_version": "weights-v1", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
 
 ## Database tables (D1, migrations/0001_audit.sql)
@@ -116,7 +116,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 | `at` | TEXT | ISO 8601, UTC |
 | `rules_version` | TEXT | e.g. `weights-v1` |
 | `status` | TEXT | `ok`, `no_match` or `invalid` |
-| `request_json` | TEXT | the structured intake only, plus `source` (`match` or `explain`); for an invalid request, the error and the field |
+| `request_json` | TEXT | the structured intake only, plus `source` (`match` or `explain`); the insurer by its directory name, "Self-pay" or "other"; for an invalid request, only `source` and the name of the field that failed |
 | `result_json` | TEXT | the ranked clinician ids with their scores |
 | `relaxed_json` | TEXT | the wishes relaxed, in order |
 
@@ -162,7 +162,7 @@ An audit row for example 1, as GET /audit returns it:
 }
 ```
 
-In the database, `request`, `result` and `relaxed` are stored as JSON text in `request_json`, `result_json` and `relaxed_json`. An invalid request is stored as `"status": "invalid"` with `"request": {"source": "match", "error": "state is required", "field": "state"}`.
+In the database, `request`, `result` and `relaxed` are stored as JSON text in `request_json`, `result_json` and `relaxed_json`. An invalid request is stored as `"status": "invalid"` with `"request": {"source": "match", "field": "state"}`: the value that was sent is never stored.
 
 ## Settings (data/settings.json)
 

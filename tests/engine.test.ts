@@ -133,7 +133,7 @@ describe("backend prioritization", () => {
   });
 
   it("insurer names match whole: 'BCBS' is not 'BCBS Medicaid'", () => {
-    const res = run({ ...intake, insurance_provider: "BCBS" }, {}, [{ ...base, insurance_accepted: ["BCBS Medicaid"] }]);
+    const res = run({ ...intake, insurance_provider: "BCBS" }, {}, [{ ...base, insurance_accepted: ["BCBS Medicaid"] }, { ...base, id: "t_other", licensed_states: ["CA"], insurance_accepted: ["BCBS"] }]);
     expect(res.results[0].explanation).toContain("Out of network with BCBS");
   });
 
@@ -281,6 +281,23 @@ describe("explain", () => {
     const text = explainTopMatch(run(EXAMPLE_1), settings);
     expect(text.startsWith("Ana Torres, LMHC is your best match (score 93 of 100): licensed in Florida, in network with Aetna")).toBe(true);
     expect(text).toContain("speaks Spanish");
+  });
+});
+
+describe("an insurer the directory does not know", () => {
+  it("is never repeated back: 'Out of network with your insurer', plus a coverage note", () => {
+    const res = run({ ...EXAMPLE_1, insurance_provider: "Chktwo Person" });
+    expect(JSON.stringify(res)).not.toContain("Chktwo");
+    expect(res.results[0].explanation).toContain("Out of network with your insurer");
+    expect(res.notes.join(" ")).toContain("not on our network list");
+  });
+  it("cash and none count as self-pay and are logged as Self-pay", async () => {
+    const env = {};
+    for (const ins of ["cash", "none"]) {
+      await runMatch(env, { ...EXAMPLE_1, insurance_provider: ins }, { careTeam: false, source: "match", now: NOW });
+      const { rows } = await readAudit(env, 1);
+      expect((rows[0].request as Record<string, unknown>).insurance_provider).toBe("Self-pay");
+    }
   });
 });
 

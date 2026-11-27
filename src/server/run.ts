@@ -1,5 +1,5 @@
 // One match, end to end, as the routes run it: validate, read recent assignments, match, write the audit row.
-import { knownInsurers, matchClinicians, SELF_PAY, validateIntake } from "../engine/match";
+import { isSelfPay, knownInsurers, matchClinicians, SELF_PAY, validateIntake } from "../engine/match";
 import type { MatchResponse, ValidationError } from "../engine/types";
 import { clinicians, settings } from "./data";
 import { newId, type Env } from "./http";
@@ -34,7 +34,7 @@ export async function runMatch(
       source: opts.source,
       ...v.intake,
       language: canon(v.intake.language, languages),
-      insurance_provider: canon(v.intake.insurance_provider, [...knownInsurers(clinicians), SELF_PAY, "self pay"]),
+      insurance_provider: isSelfPay(v.intake.insurance_provider) ? SELF_PAY : canon(v.intake.insurance_provider, knownInsurers(clinicians)),
     },
     result: res.results.map((r) => ({ clinician_id: r.clinician_id, score: r.matching_score })),
     relaxed: res.relaxed.map((r) => r.wish),

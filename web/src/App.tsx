@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClinicianMatch, MatchResponse, ValidationError } from "../../src/engine/types";
 import { getAudit, getMeta, postBook, postMatch, resetBookings, type AuditRow, type Meta } from "./api";
 
@@ -231,12 +231,21 @@ export default function App() {
   const [keyState, setKeyState] = useState<"" | "ok" | "bad">("");
   const [audit, setAudit] = useState<{ rows: AuditRow[]; total: number } | null>(null);
   const [resetNote, setResetNote] = useState<string>("");
+  const lastSubmitted = useRef<string>("");
 
   useEffect(() => {
     getMeta().then((r) => setMeta(r.body)).catch(() => setError("Could not load the form lists."));
   }, []);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Once a list is on screen, it follows the form: any change re-runs the match (after a short pause).
+  useEffect(() => {
+    if (!res || JSON.stringify(form) === lastSubmitted.current) return;
+    const t = setTimeout(() => submit(form), 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form]);
 
   async function refreshAudit(k = key) {
     if (!k) return;
@@ -251,6 +260,7 @@ export default function App() {
   }
 
   async function submit(f: Form = form) {
+    lastSubmitted.current = JSON.stringify(f);
     setBusy(true);
     setError("");
     try {
