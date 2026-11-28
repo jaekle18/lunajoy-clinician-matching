@@ -117,5 +117,5 @@ How a real-time source would plug in (design only, not built):
 - GET /clinicians shows the directory without caseloads: weekly capacity, booked hours and the raw scheduling offset are internal and appear only in the care-team view.
 - The audit log is readable only with the reviewer key. Without a key configured on the server, nobody can read it.
 - /match/explain builds its sentence from fixed templates, not from an AI model, so no patient detail leaves the system; its POST form keeps the answers out of the web address.
-- The score breakdown is returned only in the care-team view; the patient sees the score and the plain reasons.
+- The score breakdown is returned only in the care-team view; the patient sees the score and the reasons.
 - Every API route answers JSON, for any method and even when something unexpected breaks (a method a route does not take answers 405), so no error page leaks internals. A path that is neither the page nor an API route answers 404.

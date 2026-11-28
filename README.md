@@ -2,11 +2,11 @@
 
 A working prototype of a clinician matching service, built for LunaJoy's technical challenge. The 61 clinicians are invented; the weights and rules live in one settings file.
 
-## At a glance
+## Summary
 
-- **What it does:** a patient answers the eight questions from the brief and gets a ranked list of clinicians, each with a score out of 100 and plain reasons, including what the clinician lacks.
-- **Rules that never bend:** licensed in the patient's state; the right kind of clinician (prescribers for medication); taking new patients; not paused by the care team.
-- **How it ranks:** availability and insurance weigh most, as the brief's "High Priority"; load, clinical needs and time slots count too, with weights that change with urgency. A language or gender wish nobody can meet is dropped openly, and each card that misses it loses a share of its score.
+- **What it does:** a patient answers the eight questions from the brief and gets a ranked list of clinicians, each with a score out of 100 and the reasons for it, including what the clinician lacks.
+- **Hard rules:** the app shows only clinicians who are licensed in the patient's state, offer the appointment type (prescribers for medication), take new patients and are not paused by the care team. It never relaxes these rules.
+- **How it ranks:** availability and insurance weigh the most, because the brief marks them "High Priority"; load, clinical needs and time slots also count, and the weights change with urgency. When no clinician can meet a language or gender wish, the app drops that wish, tells the patient, and takes a share off the score of each card that misses it.
 - **The weights:** out of 100 points, availability 30 to 50, insurance 25 for therapy or 30 for medication, load 15, clinical needs up to 20 (therapy only), time slots 5 to 15; an immediate request moves 10 points to availability. The four weight tables are in [matching logic](docs/matching-logic.md).
 - **Load balancing:** each booking uses up the clinician's next opening and fills their week, so the next patients go to clinicians with room.
 - **Audit:** every match, and every booking with the match it came from, is logged without names; the care team sees the points behind each score with a reviewer key.
@@ -17,7 +17,7 @@ A working prototype of a clinician matching service, built for LunaJoy's technic
 
 Live demo: https://lunajoy-clinician-matching.pages.dev
 
-![The patient view: intake on the left, ranked clinicians with scores and plain reasons on the right](docs/images/patient-view.jpg)
+![The patient view: intake on the left, ranked clinicians with their scores and reasons on the right](docs/images/patient-view.jpg)
 
 ![The care-team view: the same match with the points behind each score](docs/images/care-team-view.jpg)
 
@@ -27,18 +27,18 @@ Five patients to try. The numbers are what the engine returns when nobody has bo
 2. A patient in Georgia who speaks English, has no gender preference, has Medicaid, wants medication management, prefers evenings, and is flexible. The clinical-needs question disappears when medication is chosen. Rachel Green, PMHNP-BC comes first with 73, James Patel, MD second with 57.
 3. The first patient, living in Ohio. There is no list, only the message "No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up."
 4. Ten patients like the first one, each booking the first card. Searching without booking changes nothing. Ana Torres stays first for seven bookings while her score falls (93, 86, 77, 76) as her openings fill and her week gets fuller; the eighth patient gets Sofia Ramirez, LCSW (63), because Ana Torres's next opening is now more than 72 hours away. Try this one on a local run (below), where bookings count for 7 days; on the live demo they count for one hour.
-5. A patient in Georgia who prefers Portuguese, has no gender preference, has Aetna, wants therapy for postpartum depression, prefers afternoons, and is flexible. Nobody licensed in Georgia speaks Portuguese, so the list shows clinicians who speak English and says so above the list; every card reads "Speaks English (you asked for Portuguese)". Rebecca Allen, LCSW comes first with 69: the dropped language takes a fifth off her 86, so the score does not claim a fit she does not have.
+5. A patient in Georgia who prefers Portuguese, has no gender preference, has Aetna, wants therapy for postpartum depression, prefers afternoons, and is flexible. Nobody licensed in Georgia speaks Portuguese, so the list shows clinicians who speak English and says so above the list; every card reads "Speaks English (you asked for Portuguese)". Rebecca Allen, LCSW comes first with 69: she does not speak Portuguese, so the app takes a fifth off her 86.
 
 ## The problem
 
-Patients who wait days for a first appointment may not start care at all. A clinician outside the patient's insurance network can mean an unexpected bill. And a matcher that always favors the same profiles overloads a few clinicians while others have open hours.
+Patients who wait days for a first appointment may not start care at all. A clinician outside the patient's insurance network can mean an unexpected bill. A matcher that always picks the same profiles overloads a few clinicians while others have open hours.
 
 ## Principles
 
-- Safety first: a state license is never relaxed. Nobody is shown a clinician who cannot legally treat them.
-- Every score is explained: each result carries a one-line reason, naming what fits and what does not, and the care team can see the points behind it. A wish that had to be dropped is named on the card and costs points, so a score never claims a fit the clinician lacks.
-- No clinician is overloaded: each booking uses up the clinician's next opening and adds to their week, so new patients flow to clinicians with room.
-- Privacy by default: the intake has no field for a name, contact detail or note; the language comes from a fixed list and the log keeps insurers by their directory names; a refused request is logged without the value sent; clinicians' caseloads stay internal; the audit log is readable only with the reviewer key.
+- A clinician may only treat patients in states where they are licensed, so the app never relaxes the state license and never shows anyone else.
+- Each result shows why it got its score: what fits, and what the clinician lacks. The care team also sees the points behind each score. When the app has to drop a wish, the card names it and the score goes down.
+- Each booking uses up the clinician's next opening and adds to their week, so new patients go to clinicians with room.
+- The intake asks for no name, contact detail or note. The language comes from a fixed list, and the log keeps insurers by their directory names. A refused request is logged without the value sent. Clinicians' caseloads stay internal, and only the reviewer key opens the audit log.
 
 ## How matching works
 

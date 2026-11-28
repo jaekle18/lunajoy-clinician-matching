@@ -60,7 +60,7 @@ Each result:
 |---|---|---|
 | `clinician_id`, `full_name`, `credential`, `role` | string | who |
 | `matching_score` | integer | 0 to 100, halves rounded up |
-| `explanation` | string | plain reasons joined by " · " |
+| `explanation` | string | the reasons, joined by " · " |
 | `availability` | boolean | true when the next free opening is within 72 hours |
 | `next_available` | string | the opening, ISO 8601 in UTC |
 | `next_available_local` | string | "Within the hour", "Today", "Tomorrow" or e.g. "Mon, Nov 30", in the patient's state time zone |

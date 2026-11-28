@@ -37,7 +37,7 @@ The sheet's disclaimer: "If the user selects “medication” then the clinical 
 
 The sheet separates "Filtering Criteria (Visible to Patient)" from "Backend Prioritization Logic (Not Visible to Patient)".
 
-- The patient sees the score, the plain reasons, the availability flag and the overlapping attributes, which the sheet lists as the output of each match.
+- The patient sees the score, the reasons, the availability flag and the overlapping attributes, which the sheet lists as the output of each match.
 - The score breakdown (points per part, the load ratio, the availability tier, the points off for a relaxed wish) is returned only in the care-team view, with the reviewer key.
 
 ## Mock availability is relative to the request time
@@ -52,7 +52,7 @@ Openings are shown as a day ("Within the hour", "Today", "Tomorrow", "Mon, Nov 3
 - The insurers and specialties are modeled on LunaJoy's public website.
 - The clinicians are invented: 61 records with invented names, licenses, insurers, languages, specialties, openings and caseloads.
 
-## The explanation uses templates, not an AI model
+## The explanation comes from fixed templates
 
 The sheet's bonus asks for a "natural-language explanation of the top match" (GET /match/explain). The sentence is built from fixed templates over the same reasons the patient sees, so no patient detail is sent to an outside model, and the same request always gives the same sentence. GET puts the answers in the web address, where servers and browsers keep a record of them, so the same endpoint also takes POST with a JSON body; that is the one for real patients.
 
