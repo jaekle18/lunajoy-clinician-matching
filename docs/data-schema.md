@@ -100,9 +100,9 @@ A request that fails validation answers 400 with `{"error": "state is required",
 ## Other responses
 
 - GET /match/explain: `{"match_id", "status", "explanation", "top_match": {"clinician_id", "full_name", "credential", "matching_score"}}`. For example 1 the explanation reads: "Ana Torres, LMHC is your best match (score 93 of 100): licensed in Florida, in network with Aetna, available within the hour, speaks Spanish, treats anxiety and perinatal mental health and offers mornings."
-- POST /book, body `{"clinician_id": "c_061"}`: `{"booked": true, "clinician_id": "c_061", "slot": "2026-11-29T02:00:00.000Z", "mock": true, "full_name": "Alicia Nguyen", "credential": "LMHC"}` (the slot shown is for the fixed clock). An unknown id answers 400; a paused clinician or one not taking new patients answers 409.
+- POST /book, body `{"clinician_id": "c_061", "match_id": "m_3bdf68cca0bd"}` (`match_id` optional; when sent it must be a logged match, otherwise 400): `{"booked": true, "clinician_id": "c_061", "slot": "2026-11-29T02:00:00.000Z", "mock": true, "full_name": "Alicia Nguyen", "credential": "LMHC", "match_id": "m_3bdf68cca0bd"}` (the slot shown is for the fixed clock). An unknown id answers 400; a paused clinician or one not taking new patients answers 409.
 - POST /book/reset (reviewer key): clears the demo's bookings so the worked examples hold again; the audit log is kept. `{"reset": true, "bookings_removed": 3}`; without the key, 401.
-- GET /audit (reviewer key): `{"total", "showing", "rows": [...]}`, newest first; without the key, 401.
+- GET /audit (reviewer key): `{"total", "showing", "rows": [...]}`, newest first, each row with `booked` (the bookings made from that match: `{"clinician_id", "slot", "at"}`); without the key, 401.
 - GET /meta: `rules_version`; `states` (all 50 states and DC, each `{"code", "name", "served"}`); `languages` (the directory's, offered by the form); `supported_languages` (every language the API accepts); `insurers` (plus "Self-pay"); `clinical_needs` (`{"key", "label"}`); `time_slots` (`{"key", "label", "hours"}`).
 - GET /health: `{"ok": true, "rules_version": "weights-v3", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
 
@@ -132,6 +132,18 @@ Index: `idx_match_log_at` on `at`.
 | `slot` | TEXT | the opening booked, ISO 8601 |
 
 Index: `idx_assignments_clinician_at` on (`clinician_id`, `at`).
+
+`booking_log` (migrations/0002_booking_log.sql): one row per booking, never cleared (the demo reset clears `assignments` only), so the audit shows which clinician each patient chose and from which match.
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | e.g. `b_...` |
+| `at` | TEXT | when the booking was made, ISO 8601, UTC |
+| `match_id` | TEXT | the match the booking came from; null for an API booking sent without one |
+| `clinician_id` | TEXT | the booked clinician |
+| `slot` | TEXT | the opening booked, ISO 8601 |
+
+Index: `idx_booking_log_match` on `match_id`.
 
 An audit row for example 1, as GET /audit returns it:
 

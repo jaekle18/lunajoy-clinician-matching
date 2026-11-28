@@ -134,12 +134,12 @@ const PARTS: { key: "availability" | "insurance" | "clinical_needs" | "time_slot
   { key: "load", label: "Load balance" },
 ];
 
-function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careTeam: boolean; medication: boolean; onBooked: () => void }) {
+function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careTeam: boolean; medication: boolean; matchId?: string; onBooked: () => void }) {
   const { m } = props;
   const [booking, setBooking] = useState<string>("");
   async function book() {
     setBooking("…");
-    const r = await postBook(m.clinician_id);
+    const r = await postBook(m.clinician_id, props.matchId);
     if (r.ok && r.body.slot) {
       setBooking(`Booked (mock) · ${m.next_available_local}`);
       props.onBooked();
@@ -208,15 +208,17 @@ function AuditPanel(props: { rows: AuditRow[]; total: number; meta: Meta | null 
       <h2>Audit log <span className="muted">· {props.total} matches logged</span></h2>
       <table>
         <thead>
-          <tr><th>Time (UTC)</th><th>Status</th><th>Request</th><th>Top result</th><th>Relaxed</th></tr>
+          <tr><th>Match</th><th>Time (UTC)</th><th>Status</th><th>Request</th><th>Top result</th><th>Booked</th><th>Relaxed</th></tr>
         </thead>
         <tbody>
           {props.rows.map((r) => (
             <tr key={r.id}>
+              <td>{r.id}</td>
               <td>{r.at.replace("T", " ").slice(0, 19)}</td>
               <td>{r.status}</td>
               <td>{[r.request.state, r.request.appointment_type, r.request.insurance_provider, r.request.urgency_level].filter(Boolean).join(" · ")}</td>
               <td>{r.result[0] ? `${r.result[0].clinician_id} (${r.result[0].score})` : "–"}</td>
+              <td>{(r.booked ?? []).map((b) => b.clinician_id).join(", ") || "–"}</td>
               <td>{r.relaxed.join(", ") || "–"}</td>
             </tr>
           ))}
@@ -427,7 +429,7 @@ export default function App() {
           {res && res.relaxed.map((r) => <div className="notice" key={r.wish}>{r.message}</div>)}
           {res && res.notes.map((n) => <div className="notice soft" key={n}>{n}</div>)}
           {res && res.results.map((m, i) => (
-            <Card key={m.clinician_id} m={m} rank={i + 1} meta={meta} careTeam={careTeam && keyState === "ok"} medication={m.role !== "therapist" && m.role !== "psychologist"} onBooked={() => careTeam && refreshAudit()} />
+            <Card key={m.clinician_id} m={m} rank={i + 1} meta={meta} matchId={res.match_id} careTeam={careTeam && keyState === "ok"} medication={m.role !== "therapist" && m.role !== "psychologist"} onBooked={() => careTeam && refreshAudit()} />
           ))}
           {careTeam && keyState === "ok" && audit && <AuditPanel rows={audit.rows} total={audit.total} meta={meta} />}
         </section>

@@ -10,10 +10,54 @@ export interface AuditRow {
   request: unknown;
   result: { clinician_id: string; score: number }[];
   relaxed: string[];
+  /** Bookings made from this match (GET /audit only): the patient's choice. */
+  booked?: Booking[];
+}
+
+export interface Booking {
+  clinician_id: string;
+  slot: string;
+  at: string;
 }
 
 const memoryAudit: AuditRow[] = [];
 const memoryAssignments: { id: string; clinician_id: string; at: string; slot: string }[] = [];
+const memoryBookings: (Booking & { id: string; match_id: string | null })[] = [];
+
+/** Appends a booking to the audit (never cleared): which clinician was chosen from which match. */
+export async function writeBooking(env: Env, b: Booking & { id: string; match_id: string | null }): Promise<void> {
+  if (!env.DB) {
+    memoryBookings.push(b);
+    return;
+  }
+  await env.DB.prepare("INSERT INTO booking_log (id, at, match_id, clinician_id, slot) VALUES (?, ?, ?, ?, ?)")
+    .bind(b.id, b.at, b.match_id, b.clinician_id, b.slot)
+    .run();
+}
+
+/** True when a match with this id was logged (a booking may only point at a real match). */
+export async function matchExists(env: Env, id: string): Promise<boolean> {
+  if (!env.DB) return memoryAudit.some((r) => r.id === id);
+  return (await env.DB.prepare("SELECT 1 AS ok FROM match_log WHERE id = ?").bind(id).first()) !== null;
+}
+
+async function bookingsFor(env: Env, ids: string[]): Promise<Map<string, Booking[]>> {
+  const out = new Map<string, Booking[]>();
+  if (ids.length === 0) return out;
+  const rows = !env.DB
+    ? memoryBookings.filter((b) => b.match_id !== null && ids.includes(b.match_id))
+    : ((
+        await env.DB.prepare(`SELECT match_id, clinician_id, slot, at FROM booking_log WHERE match_id IN (${ids.map(() => "?").join(", ")}) ORDER BY at`)
+          .bind(...ids)
+          .all<Booking & { match_id: string }>()
+      ).results ?? []);
+  for (const b of rows) {
+    const list = out.get(b.match_id!) ?? [];
+    list.push({ clinician_id: b.clinician_id, slot: b.slot, at: b.at });
+    out.set(b.match_id!, list);
+  }
+  return out;
+}
 
 export async function writeAudit(env: Env, row: AuditRow): Promise<void> {
   if (!env.DB) {
@@ -28,13 +72,18 @@ export async function writeAudit(env: Env, row: AuditRow): Promise<void> {
 }
 
 export async function readAudit(env: Env, limit: number): Promise<{ total: number; rows: AuditRow[] }> {
-  if (!env.DB) return { total: memoryAudit.length, rows: memoryAudit.slice(-limit).reverse() };
+  if (!env.DB) {
+    const rows = memoryAudit.slice(-limit).reverse();
+    const booked = await bookingsFor(env, rows.map((r) => r.id));
+    return { total: memoryAudit.length, rows: rows.map((r) => ({ ...r, booked: booked.get(r.id) ?? [] })) };
+  }
   const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM match_log").first<{ n: number }>();
   const { results } = await env.DB.prepare(
     "SELECT id, at, rules_version, status, request_json, result_json, relaxed_json FROM match_log ORDER BY at DESC LIMIT ?",
   )
     .bind(limit)
     .all<Record<string, string>>();
+  const booked = await bookingsFor(env, (results ?? []).map((r) => r.id));
   return {
     total: total?.n ?? 0,
     rows: (results ?? []).map((r) => ({
@@ -45,6 +94,7 @@ export async function readAudit(env: Env, limit: number): Promise<{ total: numbe
       request: JSON.parse(r.request_json),
       result: JSON.parse(r.result_json),
       relaxed: JSON.parse(r.relaxed_json),
+      booked: booked.get(r.id) ?? [],
     })),
   };
 }

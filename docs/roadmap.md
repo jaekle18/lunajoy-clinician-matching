@@ -51,7 +51,7 @@ What to watch, per state and per appointment type, weekly:
 
 How the weights would be tuned from them:
 
-1. Each audit row already carries the `rules_version`, the intake, the ranked list and the scores; joined with the outcomes above, every booking can be traced to the weights that produced it.
+1. Each audit row already carries the `rules_version`, the intake, the ranked list, the scores and the bookings made from it; joined with the outcomes above, every booking can be traced to the weights that produced it.
 2. A proposed change is first replayed on past requests: the new weights rank the same intakes, and the differences are read (who moves, by how much).
 3. If the replay looks right, the new version runs for a share of new patients next to the old one, and the metrics are compared after enough first appointments.
 4. One change at a time. For example: if the no-show rate is high for openings within the hour, lower the real-time tier toward the 24-hour tier; if load spread widens, raise the load weight; if the in-network rate falls, raise insurance.

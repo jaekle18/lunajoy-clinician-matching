@@ -27,7 +27,7 @@ flowchart LR
     store["Store<br/>src/server/store.ts"]
   end
   files[("data/clinicians.json<br/>data/settings.json")]
-  d1[("D1 (SQLite)<br/>match_log, assignments")]
+  d1[("D1 (SQLite)<br/>match_log, assignments, booking_log")]
   patient --> site
   patient --> rMeta
   patient --> rMatch
@@ -66,7 +66,7 @@ flowchart LR
 | Data source | `src/server/data.ts` | The one place that loads the clinician directory and the settings. Today: the JSON files bundled with the app. |
 | Store | `src/server/store.ts` | The audit log and the bookings, in D1 when the database binding exists, in memory otherwise (tests). |
 | Mock scheduler | `src/server/scheduling.ts` | Books a clinician's next free opening. A real scheduler would implement the same interface. |
-| Database | `migrations/0001_audit.sql` | Two tables: `match_log` (every match outcome) and `assignments` (bookings, which feed load and availability). |
+| Database | `migrations/` | Three tables: `match_log` (every match outcome), `assignments` (bookings, which feed load and availability) and `booking_log` (every booking with the match it came from, never cleared). |
 
 A match, step by step:
 
@@ -76,7 +76,7 @@ A match, step by step:
 4. `runMatch` counts each clinician's bookings in the last 7 days from the `assignments` table.
 5. The engine applies the hard rules and the wishes, scores, ranks and explains (see [matching-logic.md](matching-logic.md)).
 6. `runMatch` writes one audit row: the time, the rules version, the status, the structured intake, the ranked clinician ids with their scores, and which wishes were relaxed.
-7. The page shows the ranked cards. Pressing Book calls POST /book, which takes the clinician's next free opening and writes one row to `assignments`. That row is what moves the clinician's load and next opening for the next 7 days; looking at results never writes to it.
+7. The page shows the ranked cards. Pressing Book calls POST /book with the match id, which takes the clinician's next free opening, writes one row to `assignments` and one to `booking_log`. That row is what moves the clinician's load and next opening for the next 7 days; looking at results never writes to it.
 
 The care-team view sends the reviewer key in the `x-reviewer-key` header (a `?key=` query parameter also works, for opening GET /audit in a browser). With the key, POST /match adds the score breakdown to each result, GET /clinicians adds each clinician's bookings and load ratio, and GET /audit opens. GET /health runs example 1 with bookings left out, plus one database read, and answers 200 only when both are right; it is meant for an uptime monitor. On a run with no database bound (some local runs), it reports `"database": "memory"` and judges the fixed match alone.
 
