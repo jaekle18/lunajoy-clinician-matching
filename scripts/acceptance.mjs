@@ -161,6 +161,13 @@ await check("GET /match/explain: natural-language explanation of the top match",
   assert(r.status === 200 && r.json.explanation.startsWith("Ana Torres, LMHC is your best match (score 93 of 100)"), r.text.slice(0, 200));
   return r.json.explanation;
 });
+await check("POST /match/explain: the same sentence with the answers in the body, not the web address", async () => {
+  const r = await call("/match/explain", { method: "POST", body: EX1 });
+  assert(r.status === 200 && r.json.explanation.startsWith("Ana Torres, LMHC is your best match (score 93 of 100)"), r.text.slice(0, 200));
+  const bad = await call("/match/explain", { method: "POST", body: "{not json", raw: true });
+  assert(bad.status === 400 && bad.json?.field === "body", `broken body ${bad.status}`);
+  return "200 with the sentence; a broken body answers 400 JSON";
+});
 await check("CORS: preflight answers for API clients", async () => {
   const r = await call("/match", { method: "OPTIONS" });
   assert(r.status === 204 && r.headers.get("access-control-allow-origin") === "*", `${r.status}`);

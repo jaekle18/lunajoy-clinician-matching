@@ -12,7 +12,7 @@ flowchart LR
     site["Static page (dist/)"]
     subgraph fn["Pages Functions (functions/)"]
       rMatch["POST /match"]
-      rExplain["GET /match/explain"]
+      rExplain["GET, POST /match/explain"]
       rClin["GET /clinicians"]
       rBook["POST /book"]
       rReset["POST /book/reset"]
@@ -116,6 +116,6 @@ How a real-time source would plug in (design only, not built):
 - `language` must be one of a fixed list (the directory's languages plus common languages spoken in the US, in `data/settings.json`, shown by GET /meta); anything else is refused with a 400, so no name or note can enter through it. `insurance_provider` is a short name with letters (up to 60 characters); an insurer outside the directory still works for matching (it counts as out of network), but the audit log stores it as "other": the log only ever holds the directory's own names. A refused request is logged with the name of the field that failed, never the value that was sent.
 - GET /clinicians shows the directory without caseloads: weekly capacity, booked hours and the raw scheduling offset are internal and appear only in the care-team view.
 - The audit log is readable only with the reviewer key. Without a key configured on the server, nobody can read it.
-- GET /match/explain builds its sentence from fixed templates, not from an AI model, so no patient detail leaves the system.
+- /match/explain builds its sentence from fixed templates, not from an AI model, so no patient detail leaves the system; its POST form keeps the answers out of the web address.
 - The score breakdown is returned only in the care-team view; the patient sees the score and the plain reasons.
 - Every API route answers JSON, for any method and even when something unexpected breaks (a method a route does not take answers 405), so no error page leaks internals. A path that is neither the page nor an API route answers 404.

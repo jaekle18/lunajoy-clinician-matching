@@ -346,6 +346,7 @@ export default function App() {
       <main className="grid">
         <form className="intake" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <div className="examples">
+            <span className="examples-label">Try an example</span>
             {EXAMPLES.map((x) => (
               <button type="button" key={x.label} className="example" onClick={() => { setForm(x.form); submit(x.form); }}>
                 {x.label}
@@ -436,7 +437,7 @@ export default function App() {
           {careTeam && keyState === "ok" && audit && <AuditPanel rows={audit.rows} total={audit.total} meta={meta} />}
         </section>
       </main>
-      {res?.match_id && <footer className="foot">Match {res.match_id}</footer>}
+      {res?.match_id && <footer className="foot">Match reference: {res.match_id}</footer>}
     </div>
   );
 }

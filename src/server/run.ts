@@ -42,7 +42,7 @@ export async function runMatch(
 }
 
 /** A request whose body is not JSON at all: logged as invalid, with nothing of what was sent. */
-export async function logInvalidBody(env: Env, source: "match" | "book"): Promise<void> {
+export async function logInvalidBody(env: Env, source: "match" | "book" | "explain"): Promise<void> {
   await writeAudit(env, {
     id: newId("m"), at: new Date().toISOString(), rules_version: settings.rules_version, status: "invalid",
     request: { source, field: "body" }, result: [], relaxed: [],

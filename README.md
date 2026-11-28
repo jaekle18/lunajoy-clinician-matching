@@ -1,6 +1,17 @@
 # Smart Clinician Matching Engine
 
-A working prototype of a clinician matching service, built for LunaJoy's technical challenge. A patient submits an intake (state, language, gender preference, insurance, appointment type, clinical needs, preferred times, urgency). The service applies hard rules that are never relaxed (licensed in the patient's state, offers the appointment type, taking new patients), keeps the patient's gender and language wishes unless nothing fits, scores every remaining clinician from 0 to 100 on availability, insurance, clinical needs, time slots and load (with points off when a wish had to be dropped), and returns a ranked list with a plain explanation for each clinician. Every match is written to an audit log. The 61 clinicians are invented; the weights and rules live in one settings file.
+A working prototype of a clinician matching service, built for LunaJoy's technical challenge. The 61 clinicians are invented; the weights and rules live in one settings file.
+
+## At a glance
+
+- **What it does:** a patient answers the eight questions from the brief and gets a ranked list of clinicians, each with a score out of 100 and plain reasons, including what the clinician lacks.
+- **Rules that never bend:** licensed in the patient's state; the right kind of clinician (prescribers for medication); taking new patients; not paused by the care team.
+- **How it ranks:** availability and insurance weigh most, as the brief's "High Priority"; load, clinical needs and time slots count too, with weights that change with urgency. A language or gender wish nobody can meet is dropped openly, and each card that misses it loses a share of its score.
+- **Load balancing:** each booking uses up the clinician's next opening and fills their week, so the next patients go to clinicians with room.
+- **Audit:** every match, and every booking with the match it came from, is logged without names; the care team sees the points behind each score with a reviewer key.
+- **Try it:** the [live demo](https://lunajoy-clinician-matching.pages.dev) has four one-click examples; the API answers POST /match, GET /clinicians and GET or POST /match/explain.
+- **Built with:** React and TypeScript, an API on Cloudflare Pages Functions, a SQLite database (Cloudflare D1), and tests that check the worked examples and thousands of random patients.
+- **Read next:** [matching logic](docs/matching-logic.md) for the formula and worked examples; [architecture](docs/architecture.md); [decisions and assumptions](docs/decisions-and-assumptions.md); [roadmap](docs/roadmap.md).
 
 Live demo: https://lunajoy-clinician-matching.pages.dev
 
@@ -74,10 +85,14 @@ GET /clinicians returns the clinician mock data, optionally for one state: names
 curl -s "https://lunajoy-clinician-matching.pages.dev/clinicians?state=FL"
 ```
 
-GET /match/explain returns one plain-language sentence about the top match. It takes the same fields as POST /match, as query parameters; lists are comma-separated.
+GET /match/explain returns one plain-language sentence about the top match. It takes the same fields as POST /match, as query parameters; lists are comma-separated. For real patients use POST /match/explain with the same JSON body as POST /match: the answers, clinical needs included, then travel in the body and never appear in a web address, which servers and browsers keep a record of.
 
 ```bash
 curl -s "https://lunajoy-clinician-matching.pages.dev/match/explain?state=FL&language=Spanish&gender_preference=female&insurance_provider=Aetna&appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate"
+
+curl -s https://lunajoy-clinician-matching.pages.dev/match/explain \
+  -H "content-type: application/json" \
+  -d '{"state":"FL","language":"Spanish","gender_preference":"female","insurance_provider":"Aetna","appointment_type":"therapy","clinical_needs":["anxiety","perinatal"],"preferred_time_slots":["mornings"],"urgency_level":"immediate"}'
 ```
 
 POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days (one hour on the live demo, which sets `BOOKING_WINDOW_HOURS=1`; GET /meta reports the window as `booking_window_hours`). With the `match_id` of the list it came from (the page sends it), the booking also appears on that match's row in the audit log, so the log shows which clinician the patient chose; an unknown `match_id` is refused.

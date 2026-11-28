@@ -54,7 +54,7 @@ Openings are shown as a day ("Within the hour", "Today", "Tomorrow", "Mon, Nov 3
 
 ## The explanation uses templates, not an AI model
 
-The sheet's bonus asks for a "natural-language explanation of the top match" (GET /match/explain). The sentence is built from fixed templates over the same reasons the patient sees, so no patient detail is sent to an outside model, and the same request always gives the same sentence.
+The sheet's bonus asks for a "natural-language explanation of the top match" (GET /match/explain). The sentence is built from fixed templates over the same reasons the patient sees, so no patient detail is sent to an outside model, and the same request always gives the same sentence. GET puts the answers in the web address, where servers and browsers keep a record of them, so the same endpoint also takes POST with a JSON body; that is the one for real patients.
 
 ## The audit log needs a reviewer key
 
