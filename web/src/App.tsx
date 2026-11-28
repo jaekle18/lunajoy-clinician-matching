@@ -295,6 +295,14 @@ export default function App() {
   return (
     <div className="page">
       <div className="safety">Hiring-test prototype with invented clinicians. Not a LunaJoy service. In crisis, call or text 988.</div>
+      <div className="reviewer-strip" role="group" aria-label="For reviewers: example patients">
+        <span className="reviewer-label">For reviewers: try an example patient</span>
+        {EXAMPLES.map((x) => (
+          <button type="button" key={x.label} className="example" onClick={() => { setForm(x.form); submit(x.form); }}>
+            {x.label}
+          </button>
+        ))}
+      </div>
       <header className="top">
         <div>
           <h1>Find your clinician</h1>
@@ -345,15 +353,6 @@ export default function App() {
 
       <main className="grid">
         <form className="intake" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <div className="examples">
-            <span className="examples-label">Try an example</span>
-            {EXAMPLES.map((x) => (
-              <button type="button" key={x.label} className="example" onClick={() => { setForm(x.form); submit(x.form); }}>
-                {x.label}
-              </button>
-            ))}
-          </div>
-
           <label>State
             <select value={form.state} onChange={(e) => set("state", e.target.value)}>
               {(meta?.states ?? []).map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
