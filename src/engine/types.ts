@@ -7,6 +7,8 @@ export type Urgency = "immediate" | "flexible";
 export type TimeSlot = "mornings" | "afternoons" | "evenings" | "weekends";
 export type Gender = "female" | "male" | "non_binary";
 export type GenderPreference = Gender | "no_preference";
+/** A patient wish kept unless nothing fits; relaxed in settings.relax_order. */
+export type Wish = "gender_preference" | "language";
 export type Role =
   | "therapist"
   | "psychologist"
@@ -73,11 +75,17 @@ export interface ClinicianMatch {
   next_available_local: string; // "Within the hour", "Today", "Tomorrow" or "Mon, Nov 30", in the patient's state time zone
   overlapping_attributes: string[];
   /** Backend-only detail; returned only in the care-team view (reviewer key). */
-  score_breakdown?: ScoreComponents & { load_ratio: number; availability_tier: string };
+  score_breakdown?: ScoreComponents & {
+    load_ratio: number;
+    availability_tier: string;
+    /** Points taken off for wishes that had to be dropped and this clinician misses (0 when none). */
+    wish_penalty: number;
+    wishes_not_met: { wish: Wish; points: number }[];
+  };
 }
 
 export interface RelaxedWish {
-  wish: "gender_preference" | "language";
+  wish: Wish;
   message: string;
 }
 
@@ -102,7 +110,9 @@ export interface Settings {
   weights: Record<AppointmentType, Record<Urgency, Record<keyof ScoreComponents, number>>>;
   availability_tiers: { within_minutes: number; points: number; label: string }[];
   available_within_minutes: number;
-  relax_order: ("gender_preference" | "language")[];
+  relax_order: Wish[];
+  /** Points off the score, per card, for a dropped wish the clinician misses. */
+  wish_penalty: Record<Wish, number>;
   load: { session_hours: number; assignment_window_days: number };
   score_rounding: "half_up";
   max_results: number;

@@ -6,7 +6,8 @@
 //   2. Hard rules (never relaxed): licensed in the patient's state, offers the appointment type,
 //      accepting new patients, not paused by the care team, not excluded by a re-match.
 //   3. Patient wishes (relaxed only when nothing fits, in settings.relax_order): gender, language.
-//   4. Weighted score (0-100): availability, insurance, clinical needs, time slots, load.
+//   4. Weighted score (0-100): availability, insurance, clinical needs, time slots, load; minus the points for a
+//      wish that had to be dropped and this clinician misses (settings.wish_penalty), so the score stays honest.
 //   5. Rank, explain, return the top N.
 
 import { formatDay, nextOpening } from "./time";
@@ -23,6 +24,7 @@ import type {
   TimeSlot,
   Urgency,
   ValidationError,
+  Wish,
 } from "./types";
 
 export const SELF_PAY = "Self-pay";
@@ -208,6 +210,9 @@ const NEED_PHRASE = (key: string, settings: Settings) => {
   return key === "adhd" || key === "ocd" ? label : label.charAt(0).toLowerCase() + label.slice(1);
 };
 
+const GENDER_LABEL: Record<string, string> = { female: "Female", male: "Male", non_binary: "Non-binary" };
+const GENDER_WORD: Record<string, string> = { female: "female", male: "male", non_binary: "non-binary" };
+
 function joinWords(items: string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
@@ -325,7 +330,6 @@ export function matchClinicians(
 
   // 3. Wishes, relaxed only when nothing fits: the smallest relaxation wins, in settings.relax_order
   //    (drop gender alone, then language alone, then both). A relaxed language falls back to English speakers.
-  type Wish = "gender_preference" | "language";
   const genderOk = (c: Clinician) => c.gender === intake.gender_preference;
   const speaks = (c: Clinician, lang: string) => c.languages.some((l) => sameName(l, lang));
   const wishes: Wish[] = settings.relax_order.filter(
@@ -368,12 +372,21 @@ export function matchClinicians(
     }
   }
 
-  // 4-5. Score, rank, explain.
-  const scored = candidates.map((c) => score(c, intake, settings, ctx));
+  // 4. Score. A wish that had to be dropped costs points on every card that misses it, and the card says so.
+  //    Everyone shown misses a dropped wish alike, so the order holds and only the score tells the truth about the fit.
+  const misses = (c: Clinician): Wish[] =>
+    dropped.filter((w) => (w === "language" ? !speaks(c, intake.language) : !genderOk(c)));
+  const scored = candidates.map((c) => {
+    const s = score(c, intake, settings, ctx);
+    const missed = misses(c).map((wish) => ({ wish, points: settings.wish_penalty?.[wish] ?? 0 }));
+    const penalty = missed.reduce((a, m) => a + m.points, 0);
+    return { ...s, missed, penalty, final: Math.max(0, s.total - penalty) };
+  });
+  // 5. Rank, explain.
   scored.sort(
     (a, b) =>
-      roundScore(b.total) - roundScore(a.total) ||
-      b.total - a.total ||
+      roundScore(b.final) - roundScore(a.final) ||
+      b.final - a.final ||
       a.offset - b.offset ||
       a.loadRatio - b.loadRatio ||
       a.c.id.localeCompare(b.c.id),
@@ -393,6 +406,10 @@ export function matchClinicians(
     reasons.push(s.offset <= 60 ? "Available within the hour" : `Next opening ${day}`);
     if (!sameName(intake.language, "English") && s.c.languages.some((l) => sameName(l, intake.language)))
       reasons.push(`Speaks ${intake.language}`);
+    else if (s.missed.some((x) => x.wish === "language"))
+      reasons.push(speaks(s.c, "English") ? `Speaks English (you asked for ${intake.language})` : `Does not speak ${intake.language}`);
+    if (s.missed.some((x) => x.wish === "gender_preference"))
+      reasons.push(`${GENDER_LABEL[s.c.gender] ?? s.c.gender} clinician (you asked for ${GENDER_WORD[intake.gender_preference ?? ""] ?? intake.gender_preference})`);
     if (s.matchedNeeds.length > 0) reasons.push(`Treats ${joinWords(s.matchedNeeds.map((n) => NEED_PHRASE(n, settings)))}`);
     if (s.matchedSlots.length > 0)
       reasons.push(`Offers ${joinWords(s.matchedSlots.map((x) => settings.time_slots[x].label.toLowerCase()))}`);
@@ -412,7 +429,7 @@ export function matchClinicians(
       full_name: s.c.full_name,
       credential: s.c.credential,
       role: s.c.role,
-      matching_score: roundScore(s.total),
+      matching_score: roundScore(s.final),
       explanation: reasons.join(" · "),
       availability: available,
       next_available: opening.toISOString(),
@@ -429,6 +446,8 @@ export function matchClinicians(
         load: r(s.components.load),
         load_ratio: r(s.loadRatio),
         availability_tier: s.tierLabel,
+        wish_penalty: s.penalty,
+        wishes_not_met: s.missed,
       };
     }
     return m;

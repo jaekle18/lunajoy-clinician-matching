@@ -16,7 +16,7 @@ function rng(seed: number) {
 }
 
 describe("fuzz: 3,000 random intakes", () => {
-  it("never throws; every result is licensed, scored 0-100, sorted, explained; medication only prescribers", () => {
+  it("never throws; every result is licensed, scored 0-100, sorted, explained; medication only prescribers; a dropped wish named and paid for", () => {
     const r = rng(20261127);
     const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
     const states = Object.keys(settings.all_states);
@@ -59,6 +59,14 @@ describe("fuzz: 3,000 random intakes", () => {
         if (k > 0) expect(res.results[k - 1].matching_score).toBeGreaterThanOrEqual(m.matching_score);
         if (!res.relaxed.some((x) => x.wish === "language")) expect(c.languages.map((l) => l.toLowerCase())).toContain(body.language.toLowerCase());
         if (body.gender_preference !== "no_preference" && !res.relaxed.some((x) => x.wish === "gender_preference")) expect(c.gender).toBe(body.gender_preference);
+        // A dropped wish the clinician misses is named on the card and costs its points (the score can never claim a full fit).
+        const dropLang = res.relaxed.some((x) => x.wish === "language") && !c.languages.some((l) => l.toLowerCase() === body.language.toLowerCase());
+        const dropGender = res.relaxed.some((x) => x.wish === "gender_preference") && c.gender !== body.gender_preference;
+        if (dropLang) expect(m.explanation).toMatch(new RegExp(`\\(you asked for ${body.language}\\)|Does not speak ${body.language}`));
+        if (dropGender) expect(m.explanation).toContain("clinician (you asked for ");
+        if (!dropLang && !dropGender) expect(m.explanation).not.toContain("you asked for");
+        const off = (dropLang ? settings.wish_penalty.language : 0) + (dropGender ? settings.wish_penalty.gender_preference : 0);
+        expect(m.matching_score).toBeLessThanOrEqual(100 - off);
       }
       if (!(body.state in settings.states)) expect(res.status).toBe("no_match");
     }

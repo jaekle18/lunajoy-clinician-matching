@@ -4,7 +4,10 @@
 //   node scripts/acceptance.mjs https://lunajoy-clinician-matching.pages.dev
 //   REVIEWER_KEY=... node scripts/acceptance.mjs <base-url>            (adds the care-team checks)
 //   node scripts/acceptance.mjs http://localhost:8788 --allow-writes     (adds booking/load checks; never on live)
+import { readFileSync } from "node:fs";
 const base = (process.argv[2] ?? "http://localhost:8788").replace(/\/$/, "");
+// The rules this checkout carries; the deployment must run the same ones.
+const settings = JSON.parse(readFileSync(new URL("../data/settings.json", import.meta.url), "utf8"));
 const allowWrites = process.argv.includes("--allow-writes");
 const key = process.env.REVIEWER_KEY ?? "";
 const results = [];
@@ -48,7 +51,8 @@ await check("Page: loads, carries the safety line and no-index", async () => {
 await check("GET /health: fixed match and database read", async () => {
   const r = await call("/health");
   assert(r.status === 200 && r.json?.ok === true, `status ${r.status} ${r.text.slice(0, 200)}`);
-  return `${r.json.fixed_match.top} ${r.json.fixed_match.score}, database ${r.json.database}`;
+  assert(r.json.rules_version === settings.rules_version, `live runs ${r.json.rules_version}, this checkout ${settings.rules_version}`);
+  return `${r.json.fixed_match.top} ${r.json.fixed_match.score}, database ${r.json.database}, rules ${r.json.rules_version}`;
 });
 await check("GET /clinicians: returns the clinician mock data", async () => {
   const r = await call("/clinicians");
@@ -121,6 +125,19 @@ await check("Fallback: language relaxed and named (Portuguese in Georgia)", asyn
   assert(r.json.relaxed.map((x) => x.wish).join() === "language", JSON.stringify(r.json.relaxed));
   return r.json.relaxed[0].message;
 });
+await check("Fallback: a dropped wish is named on every card and costs its points (the page's 'Georgia · Portuguese' example)", async () => {
+  const body = { state: "GA", language: "Portuguese", gender_preference: "no_preference", insurance_provider: "Aetna", appointment_type: "therapy", clinical_needs: ["postpartum"], preferred_time_slots: ["afternoons"], urgency_level: "flexible" };
+  const r = await call("/match", { method: "POST", body });
+  const cap = 100 - settings.wish_penalty.language;
+  assert(r.json.results.length > 0, "empty");
+  for (const m of r.json.results) {
+    assert(m.explanation.includes("Speaks English (you asked for Portuguese)"), `${m.full_name}: ${m.explanation}`);
+    assert(m.matching_score <= cap, `${m.full_name} scores ${m.matching_score}, above ${cap}`);
+  }
+  const top = r.json.results[0];
+  assert(top.full_name === "Rebecca Allen" && top.matching_score === 66, `${top.full_name} ${top.matching_score}`);
+  return `${top.full_name} ${top.matching_score} (86 before the rule), every card says "Speaks English (you asked for Portuguese)"`;
+});
 await check("Validation: missing state answers 400 JSON naming the field", async () => {
   const { state, ...rest } = EX1;
   const r = await call("/match", { method: "POST", body: rest });
@@ -189,7 +206,12 @@ if (key) {
   await check("Care-team view: score breakdown only with the reviewer key", async () => {
     const r = await call("/match", { method: "POST", body: EX1, headers: { "x-reviewer-key": key } });
     assert(r.json.results.every((m) => m.score_breakdown && typeof m.score_breakdown.load_ratio === "number"), "no breakdown");
-    return `breakdown on ${r.json.results.length} results`;
+    const pt = await call("/match", { method: "POST", body: { ...EX1, state: "GA", language: "Portuguese", gender_preference: "no_preference" }, headers: { "x-reviewer-key": key } });
+    const b = pt.json.results[0].score_breakdown;
+    assert(b.wish_penalty === settings.wish_penalty.language && b.wishes_not_met[0]?.wish === "language", JSON.stringify(b));
+    const plain = await call("/match", { method: "POST", body: EX1 });
+    assert(plain.json.results.every((m) => !("score_breakdown" in m)), "breakdown shown without the key");
+    return `breakdown on ${r.json.results.length} results; points off shown for a dropped language (${b.wish_penalty}); none without the key`;
   });
   await check("Audit log: a refused request keeps only the field name, never the typed value", async () => {
     const marker = "probe.no.such.person@example.com";

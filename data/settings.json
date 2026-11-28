@@ -1,5 +1,5 @@
 {
-  "rules_version": "weights-v1",
+  "rules_version": "weights-v2",
   "weights": {
     "therapy": {
       "flexible": {
@@ -61,6 +61,10 @@
     "gender_preference",
     "language"
   ],
+  "wish_penalty": {
+    "gender_preference": 10,
+    "language": 20
+  },
   "load": {
     "session_hours": 1,
     "assignment_window_days": 7

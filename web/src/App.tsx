@@ -180,6 +180,13 @@ function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careT
               <span className="pval">{m.score_breakdown![p.key]}</span>
             </div>
           ))}
+          {m.score_breakdown.wishes_not_met.map((x) => (
+            <div className="part minus" key={x.wish}>
+              <span className="plabel">{x.wish === "language" ? "Language not met" : "Gender not met"}</span>
+              <span className="pbar" />
+              <span className="pval">−{x.points}</span>
+            </div>
+          ))}
           <div className="part meta-line">
             <span className="plabel">Week booked</span>
             <span className="pval wide">{Math.round(m.score_breakdown.load_ratio * 100)}% · {m.score_breakdown.availability_tier}</span>
@@ -288,7 +295,10 @@ export default function App() {
       <header className="top">
         <div>
           <h1>Find your clinician</h1>
-          <div className="sub">Smart clinician matching · rules {meta?.rules_version ?? "…"}</div>
+          <div className="sub">
+            Smart clinician matching
+            {careTeam && keyState === "ok" && meta ? ` · rules ${meta.rules_version}` : ""}
+          </div>
         </div>
         <label className="toggle">
           <input type="checkbox" aria-label="Care team view" checked={careTeam} onChange={(e) => { setCareTeam(e.target.checked); if (e.target.checked) refreshAudit(); }} />
@@ -423,7 +433,7 @@ export default function App() {
           {careTeam && keyState === "ok" && audit && <AuditPanel rows={audit.rows} total={audit.total} meta={meta} />}
         </section>
       </main>
-      <footer className="foot">Prototype · invented clinicians · match {res?.match_id ?? "–"}</footer>
+      {res?.match_id && <footer className="foot">Match {res.match_id}</footer>}
     </div>
   );
 }

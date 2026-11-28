@@ -213,6 +213,61 @@ describe("fallbacks", () => {
     for (const r of res.results) expect(r.overlapping_attributes).toContain("language: Spanish");
   });
 
+  it("a dropped wish costs points on every card that misses it, the card says so, and the order holds (Georgia, Portuguese)", () => {
+    // The "Georgia · Portuguese" example button on the page, as a reviewer runs it.
+    const body = {
+      state: "GA", language: "Portuguese", gender_preference: "no_preference", insurance_provider: "Aetna",
+      appointment_type: "therapy", clinical_needs: ["postpartum"], preferred_time_slots: ["afternoons"], urgency_level: "flexible",
+    };
+    const res = run(body);
+    const zero = { ...settings, wish_penalty: { language: 0, gender_preference: 0 } } as Settings;
+    const v = validateIntake(body, zero);
+    if ("error" in v) throw new Error(v.error);
+    const before = matchClinicians(v.intake, clinicians, zero, { now: NOW, assignedCounts: {}, includeBreakdown: true }, v.notes);
+    expect(res.results.map((m) => m.clinician_id)).toEqual(before.results.map((m) => m.clinician_id));
+    expect(res.results[0].full_name).toBe("Rebecca Allen");
+    expect([before.results[0].matching_score, res.results[0].matching_score]).toEqual([86, 66]);
+    res.results.forEach((m, i) => {
+      expect(m.explanation).toContain("Speaks English (you asked for Portuguese)");
+      expect(m.score_breakdown!.wishes_not_met).toEqual([{ wish: "language", points: 20 }]);
+      expect(m.matching_score).toBe(Math.max(0, before.results[i].matching_score - 20));
+      const b = m.score_breakdown!;
+      const parts = b.availability + b.insurance + b.clinical_needs + b.time_slots + b.load - b.wish_penalty;
+      expect(Math.abs(Math.max(0, parts) - m.matching_score)).toBeLessThanOrEqual(0.51);
+    });
+    const text = explainTopMatch(res, settings);
+    expect(text).toContain("score 66 of 100");
+    expect(text).toContain("speaks English (you asked for Portuguese)");
+  });
+
+  it("a dropped gender wish costs fewer points than a language, and the card names it (Florida, Spanish, non-binary)", () => {
+    const res = run({ ...EXAMPLE_1, gender_preference: "non_binary" });
+    expect(res.relaxed.map((r) => r.wish)).toEqual(["gender_preference"]);
+    expect(settings.wish_penalty.gender_preference).toBeLessThan(settings.wish_penalty.language);
+    expect(res.results[0].full_name).toBe("Ana Torres");
+    expect(res.results[0].matching_score).toBe(83);
+    for (const m of res.results) {
+      expect(m.explanation).toMatch(/(Female|Male) clinician \(you asked for non-binary\)/);
+      expect(m.score_breakdown!.wish_penalty).toBe(10);
+    }
+  });
+
+  it("only the wish that was dropped costs points: Portuguese + female in Georgia loses the language points only", () => {
+    const res = run({ ...EXAMPLE_1, state: "GA", language: "Portuguese", gender_preference: "female" });
+    expect(res.results.length).toBeGreaterThan(0);
+    for (const m of res.results) {
+      expect(m.score_breakdown!.wishes_not_met.map((x) => x.wish)).toEqual(["language"]);
+      expect(m.explanation).not.toContain("you asked for female");
+    }
+  });
+
+  it("no wish dropped, no points off: the worked examples keep every score", () => {
+    for (const m of [...run(EXAMPLE_1).results, ...run(EXAMPLE_2).results]) {
+      expect(m.score_breakdown!.wish_penalty).toBe(0);
+      expect(m.explanation).not.toContain("you asked for");
+    }
+  });
+
   it("everyone booked beyond 7 days: the list still comes, every card says not available", () => {
     const res = run(EXAMPLE_1, {}, clinicians.map((c) => ({ ...c, next_opening_offset_minutes: 10 * 24 * 60 })));
     expect(res.results.length).toBeGreaterThan(0);

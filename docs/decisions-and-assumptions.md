@@ -16,6 +16,7 @@ The sheet lists language and gender as filters the patient can set ("Gender (opt
 - Decision: both are filters, not scores. A clinician who does not speak the patient's language, or is not of the requested gender, is left out.
 - When nothing fits, the engine uses the smallest relaxation that finds clinicians, in this order: gender alone, then language alone, then both. It names each relaxed wish on the result ("No Portuguese-speaking clinician is licensed in Georgia: showing clinicians who speak English. Our care team can follow up."). A patient in Georgia who asks for a female clinician who speaks Portuguese keeps the female clinicians; only the language is relaxed.
 - A relaxed language falls back to clinicians who speak English, which is what the message says.
+- A relaxed wish costs points: every card that misses it loses 20 for a language or 10 for a gender, and its reasons say so ("Speaks English (you asked for Portuguese)"). The order does not change, since everyone shown misses the wish alike; the score just stops claiming a full fit. Without this, a clinician who does not speak the patient's language could show 86 of 100.
 - Why gender first: a patient can work with a clinician of another gender in their own language, but cannot work with a clinician they cannot talk to.
 
 ## Time slots and insurance are scored, never filters
@@ -37,7 +38,7 @@ The sheet's disclaimer: "If the user selects “medication” then the clinical 
 The sheet separates "Filtering Criteria (Visible to Patient)" from "Backend Prioritization Logic (Not Visible to Patient)".
 
 - The patient sees the score, the plain reasons, the availability flag and the overlapping attributes, which the sheet lists as the output of each match.
-- The score breakdown (points per part, the load ratio, the availability tier) is returned only in the care-team view, with the reviewer key.
+- The score breakdown (points per part, the load ratio, the availability tier, the points off for a relaxed wish) is returned only in the care-team view, with the reviewer key.
 
 ## Mock availability is relative to the request time
 
@@ -69,7 +70,7 @@ The sheet: "Must support prioritization weights, override rules, and fallbacks."
 
 - Weights: `data/settings.json`, one table per appointment type and urgency.
 - Override rules: the care team can pause a clinician (`overrides.paused_clinician_ids`), who is then never matched and cannot be booked; a re-match can exclude the clinician the patient is leaving (`exclude_clinician_ids`).
-- Fallbacks: relaxed wishes, named; a care-team message when no clinician can be offered.
+- Fallbacks: relaxed wishes, named and paid for in the score; a care-team message when no clinician can be offered.
 
 ## Hosting
 

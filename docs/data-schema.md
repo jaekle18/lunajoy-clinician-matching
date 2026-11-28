@@ -46,7 +46,7 @@ GET /clinicians answers `{"count": 61, "clinicians": [...]}` (`?state=FL` keeps 
 | Field | Type | Meaning |
 |---|---|---|
 | `match_id` | string | the audit row's id |
-| `rules_version` | string | e.g. `weights-v1` |
+| `rules_version` | string | e.g. `weights-v2` |
 | `status` | string | `ok` or `no_match` |
 | `state` | string | the normalized two-letter code |
 | `message` | string | only when `no_match`: the care-team message |
@@ -65,14 +65,14 @@ Each result:
 | `next_available` | string | the opening, ISO 8601 in UTC |
 | `next_available_local` | string | "Within the hour", "Today", "Tomorrow" or e.g. "Mon, Nov 30", in the patient's state time zone |
 | `overlapping_attributes` | list | e.g. `"insurance: Aetna"`, `"clinical_need: perinatal"` |
-| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points), `load_ratio`, `availability_tier` |
+| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points), `load_ratio`, `availability_tier`, `wish_penalty` (points taken off for a relaxed wish the clinician misses, 0 when none), `wishes_not_met` (each `{"wish", "points"}`) |
 
 Example 1 in the care-team view, with the clock fixed at Saturday 28 November 2026, 10:00 AM Eastern (the real response holds three results; the first is shown):
 
 ```json
 {
   "match_id": "m_3bdf68cca0bd",
-  "rules_version": "weights-v1",
+  "rules_version": "weights-v2",
   "state": "FL",
   "notes": [],
   "status": "ok",
@@ -89,7 +89,7 @@ Example 1 in the care-team view, with the clock fixed at Saturday 28 November 20
       "next_available": "2026-11-28T15:45:00.000Z",
       "next_available_local": "Within the hour",
       "overlapping_attributes": ["state: FL", "language: Spanish", "gender: female", "insurance: Aetna", "appointment_type: therapy", "clinical_need: anxiety", "clinical_need: perinatal", "time_slot: mornings", "availability: within 72 hours"],
-      "score_breakdown": {"availability": 40, "insurance": 25, "clinical_needs": 15, "time_slots": 5, "load": 7.5, "load_ratio": 0.5, "availability_tier": "real-time (within 1 hour)"}
+      "score_breakdown": {"availability": 40, "insurance": 25, "clinical_needs": 15, "time_slots": 5, "load": 7.5, "load_ratio": 0.5, "availability_tier": "real-time (within 1 hour)", "wish_penalty": 0, "wishes_not_met": []}
     }
   ]
 }
@@ -104,7 +104,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 - POST /book/reset (reviewer key): clears the demo's bookings so the worked examples hold again; the audit log is kept. `{"reset": true, "bookings_removed": 3}`; without the key, 401.
 - GET /audit (reviewer key): `{"total", "showing", "rows": [...]}`, newest first; without the key, 401.
 - GET /meta: `rules_version`; `states` (all 50 states and DC, each `{"code", "name", "served"}`); `languages` (the directory's, offered by the form); `supported_languages` (every language the API accepts); `insurers` (plus "Self-pay"); `clinical_needs` (`{"key", "label"}`); `time_slots` (`{"key", "label", "hours"}`).
-- GET /health: `{"ok": true, "rules_version": "weights-v1", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
+- GET /health: `{"ok": true, "rules_version": "weights-v2", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
 
 ## Database tables (D1, migrations/0001_audit.sql)
 
@@ -139,7 +139,7 @@ An audit row for example 1, as GET /audit returns it:
 {
   "id": "m_3bdf68cca0bd",
   "at": "2026-11-28T15:00:00.000Z",
-  "rules_version": "weights-v1",
+  "rules_version": "weights-v2",
   "status": "ok",
   "request": {
     "source": "match",
@@ -168,11 +168,12 @@ In the database, `request`, `result` and `relaxed` are stored as JSON text in `r
 
 | Field | Content |
 |---|---|
-| `rules_version` | `weights-v1`, written on every audit row |
+| `rules_version` | `weights-v2` (`weights-v1` before the points for a relaxed wish), written on every audit row |
 | `weights` | points per part, by appointment type (`therapy`, `medication`) and urgency (`flexible`, `immediate`) |
 | `availability_tiers` | `within_minutes`, `points`, `label` for 60, 1,440, 4,320 and 10,080 minutes |
 | `available_within_minutes` | 4,320 (72 hours): sets the `availability` flag |
 | `relax_order` | `["gender_preference", "language"]` |
+| `wish_penalty` | points off a card for a relaxed wish the clinician misses: `language` 20, `gender_preference` 10 |
 | `load` | `session_hours` 1, `assignment_window_days` 7 |
 | `score_rounding` | `half_up` |
 | `max_results` | 10 |
