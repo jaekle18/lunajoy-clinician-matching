@@ -274,7 +274,7 @@ export default function App() {
         setKeyState("bad");
       }
     } catch {
-      setError("The matching service did not answer. Please try again.");
+      setError("The audit log did not load. Please try again.");
     }
   }
 

@@ -14,7 +14,7 @@ The types live in `src/engine/types.ts` and are shared by the engine, the API an
 | `clinical_needs` | list of strings | no | keys or labels from the settings: `anxiety`, `depression`, `trauma`, `perinatal`, `postpartum`, `infertility`, `birth_trauma`, `grief`, `menopause`, `life_transitions`, `ocd`, `adhd`, `couples`. Unknown ones are dropped with a note. Ignored, with a note, for medication. |
 | `preferred_time_slots` | list of strings | no | `mornings`, `afternoons`, `evenings`, `weekends`; an unknown slot is a 400 error |
 | `urgency_level` | string | no (default `flexible`) | `immediate` or `flexible` |
-| `exclude_clinician_ids` | list of strings | no | clinician ids not to offer again (re-matching), like `c_001`; anything that is not a clinician id is refused (400), never ignored |
+| `exclude_clinician_ids` | list of strings | no | clinician ids not to offer again (re-matching), written like `c_001` (case and spaces do not matter); anything not written like a clinician id is refused (400), never ignored |
 
 Nothing else is read: a field such as a name or an e-mail address sent with the intake is dropped before matching and is never logged.
 
