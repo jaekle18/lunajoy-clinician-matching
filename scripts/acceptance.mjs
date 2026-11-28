@@ -258,15 +258,27 @@ if (allowWrites) {
       const k = await call("/book", { method: "POST", body: { clinician_id: top } });
       assert(k.status === 200 && k.json.booked === true && k.json.mock === true, `book ${k.status}`);
     }
+    const linked = await call("/match", { method: "POST", body });
+    const pick = linked.json.results[0].clinician_id;
+    const bk = await call("/book", { method: "POST", body: { clinician_id: pick, match_id: linked.json.match_id } });
+    assert(bk.status === 200 && bk.json.match_id === linked.json.match_id, `book with match ${bk.status} ${bk.text}`);
+    const bogus = await call("/book", { method: "POST", body: { clinician_id: pick, match_id: "m_000000000000" } });
+    assert(bogus.status === 400 && bogus.json.field === "match_id", `bogus match ${bogus.status}`);
+    if (key) {
+      const log = await call("/audit?limit=30", { headers: { "x-reviewer-key": key } });
+      const row = log.json.rows.find((x) => x.id === linked.json.match_id);
+      assert(row && row.booked.some((b) => b.clinician_id === pick), "the booking is not on its match's audit row");
+    }
+    tops.push(pick);
     const distinct = new Set(tops).size;
     assert(distinct >= 2, `all ten bookings went to ${tops[0]}`);
     if (key) {
       const reset = await call("/book/reset", { method: "POST", body: {}, headers: { "x-reviewer-key": key } });
-      assert(reset.status === 200 && reset.json.bookings_removed >= 10, `reset ${reset.status} ${reset.text}`);
+      assert(reset.status === 200 && reset.json.bookings_removed >= 11, `reset ${reset.status} ${reset.text}`);
       const again = await call("/match", { method: "POST", body });
       assert(again.json.results[0].clinician_id === a.json.results[0].clinician_id, "reset did not restore the first ranking");
     }
-    return `10 bookings spread over ${distinct} clinicians${key ? "; the care-team reset restored the first ranking" : ""}`;
+    return `11 bookings spread over ${distinct} clinicians; a booking sent with its match shows on that match's audit row; an unknown match is refused${key ? "; the care-team reset restored the first ranking" : ""}`;
   });
 }
 

@@ -80,17 +80,17 @@ GET /match/explain returns one plain-language sentence about the top match. It t
 curl -s "https://lunajoy-clinician-matching.pages.dev/match/explain?state=FL&language=Spanish&gender_preference=female&insurance_provider=Aetna&appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate"
 ```
 
-POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days.
+POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days. With the `match_id` of the list it came from (the page sends it), the booking also appears on that match's row in the audit log, so the log shows which clinician the patient chose; an unknown `match_id` is refused.
 
 ```bash
 curl -s https://lunajoy-clinician-matching.pages.dev/book \
   -H "content-type: application/json" \
-  -d '{"clinician_id":"c_061"}'
+  -d '{"clinician_id":"c_061","match_id":"m_3bdf68cca0bd"}'
 ```
 
-POST /book/reset clears the demo's bookings so the worked examples hold again (care team only, reviewer key; the audit log is kept). The care-team view has a "Reset bookings" button for it.
+POST /book/reset clears the demo's bookings so the worked examples hold again (care team only, reviewer key; the audit log, bookings included, is kept). The care-team view has a "Reset bookings" button for it.
 
-GET /audit returns the latest match outcomes (default 20, at most 100 with `?limit=`). It needs the reviewer key in the `x-reviewer-key` header; the key is sent with the submission e-mail.
+GET /audit returns the latest match outcomes (default 20, at most 100 with `?limit=`), each with the bookings made from it. It needs the reviewer key in the `x-reviewer-key` header; the key is sent with the submission e-mail.
 
 ```bash
 curl -s "https://lunajoy-clinician-matching.pages.dev/audit?limit=5" \
@@ -156,7 +156,8 @@ data/clinicians.json        61 invented clinicians (the mock directory)
 data/settings.json          weights, availability tiers, relax order, the share taken off for a dropped wish, overrides, served states and time zones
 docs/                       architecture, matching logic, data schema, decisions and assumptions, roadmap
 functions/                  one file per API route (Cloudflare Pages Functions)
-migrations/0001_audit.sql   the two database tables: match_log (audit) and assignments (bookings)
+migrations/0001_audit.sql   match_log (audit of every match) and assignments (bookings that feed load)
+migrations/0002_booking_log.sql  booking_log (audit of every booking and the match it came from)
 scripts/acceptance.mjs      checks a running deployment against the challenge's requirements
 src/engine/                 the matching engine: types, rules and scoring, time zones (no I/O)
 src/server/                 the data source, HTTP helpers, one match end to end, the store, the mock scheduler

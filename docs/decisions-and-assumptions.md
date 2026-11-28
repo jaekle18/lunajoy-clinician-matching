@@ -58,7 +58,7 @@ The sheet's bonus asks for a "natural-language explanation of the top match" (GE
 
 ## The audit log needs a reviewer key
 
-The sheet: "Log all match outcomes for auditing and compliance." Every match request is logged, including the ones with no match and the ones that fail validation (a body that is not JSON at all included), with the rules version that scored it. The log holds the structured intake only: the language from a fixed list, the insurer by its directory name or "other", and for a refused request only the name of the field that failed, never the value sent. So no name or contact detail can reach it, and GET /audit answers only with the reviewer key (sent with the submission e-mail); without it, 401.
+The sheet: "Log all match outcomes for auditing and compliance." Every booking is logged with the match it came from, so the log shows which clinician each patient chose. Every match request is logged, including the ones with no match and the ones that fail validation (a body that is not JSON at all included), with the rules version that scored it. The log holds the structured intake only: the language from a fixed list, the insurer by its directory name or "other", and for a refused request only the name of the field that failed, never the value sent. So no name or contact detail can reach it, and GET /audit answers only with the reviewer key (sent with the submission e-mail); without it, 401.
 
 ## Load: only a booking counts
 

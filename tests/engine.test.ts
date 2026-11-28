@@ -5,7 +5,7 @@ import { explainTopMatch, matchClinicians, roundScore, validateIntake } from "..
 import { formatDay, formatLocal, nextOpening } from "../src/engine/time";
 import type { Clinician, MatchResponse, PatientIntake, Settings } from "../src/engine/types";
 import { runMatch } from "../src/server/run";
-import { addAssignment, assignedCounts, readAudit } from "../src/server/store";
+import { addAssignment, assignedCounts, clearAssignments, matchExists, readAudit, writeBooking } from "../src/server/store";
 
 const clinicians = cliniciansJson as Clinician[];
 const settings = settingsJson as unknown as Settings;
@@ -442,6 +442,22 @@ describe("assignments window (memory store)", () => {
     await addAssignment(env, { id: "a2", clinician_id: "t_window", at: new Date(NOW.getTime() - 1 * day).toISOString(), slot: "" });
     const counts = await assignedCounts(env, new Date(NOW.getTime() - 7 * day).toISOString());
     expect(counts["t_window"]).toBe(1);
+  });
+});
+
+describe("a booking is logged with the match it came from (memory store)", () => {
+  it("the audit row of the match shows the clinician booked, and a demo reset does not erase it", async () => {
+    const env = {};
+    const out = await runMatch(env, EXAMPLE_1, { careTeam: false, source: "match", now: NOW });
+    if (out.status !== 200) throw new Error("match failed");
+    const id = out.body.match_id;
+    expect(await matchExists(env, id)).toBe(true);
+    expect(await matchExists(env, "m_000000000000")).toBe(false);
+    await writeBooking(env, { id: "b_test", at: NOW.toISOString(), match_id: id, clinician_id: "c_001", slot: "2026-11-28T15:45:00.000Z" });
+    await clearAssignments(env);
+    const { rows } = await readAudit(env, 5);
+    const row = rows.find((r) => r.id === id)!;
+    expect(row.booked?.map((b) => b.clinician_id)).toEqual(["c_001"]);
   });
 });
 

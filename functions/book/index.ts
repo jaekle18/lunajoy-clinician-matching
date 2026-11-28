@@ -3,11 +3,11 @@
 import { clinicians, settings } from "../../src/server/data";
 import { json, newId, preflight, safely, type Env, methodNotAllowed } from "../../src/server/http";
 import { mockScheduler } from "../../src/server/scheduling";
-import { addAssignment, assignedCounts } from "../../src/server/store";
+import { addAssignment, assignedCounts, matchExists, writeBooking } from "../../src/server/store";
 
 export const onRequestPost: PagesFunction<Env> = ({ request, env }) =>
   safely(async () => {
-    let body: { clinician_id?: unknown };
+    let body: { clinician_id?: unknown; match_id?: unknown };
     try {
       body = await request.json();
     } catch {
@@ -17,12 +17,20 @@ export const onRequestPost: PagesFunction<Env> = ({ request, env }) =>
     if (!c) return json({ error: "unknown clinician_id", field: "clinician_id" }, 400);
     if (settings.overrides.paused_clinician_ids.includes(c.id) || !c.accepting_new_patients)
       return json({ error: "this clinician is not taking new patients", field: "clinician_id" }, 409);
+    // Optional: the match the patient booked from, so the audit shows their choice. It must be a logged match.
+    let matchId: string | null = null;
+    if (body.match_id !== undefined && body.match_id !== null) {
+      if (typeof body.match_id !== "string" || !/^m_[0-9a-f]{12}$/.test(body.match_id) || !(await matchExists(env, body.match_id)))
+        return json({ error: "unknown match_id", field: "match_id" }, 400);
+      matchId = body.match_id;
+    }
     const now = new Date();
     const since = new Date(now.getTime() - settings.load.assignment_window_days * 24 * 3600 * 1000).toISOString();
     const assigned = (await assignedCounts(env, since))[c.id] ?? 0;
     const booking = await mockScheduler.book(c, assigned, now, settings);
     await addAssignment(env, { id: newId("a"), clinician_id: c.id, at: now.toISOString(), slot: booking.slot });
-    return json({ ...booking, full_name: c.full_name, credential: c.credential });
+    await writeBooking(env, { id: newId("b"), at: now.toISOString(), match_id: matchId, clinician_id: c.id, slot: booking.slot });
+    return json({ ...booking, full_name: c.full_name, credential: c.credential, match_id: matchId });
   });
 
 export const onRequestOptions: PagesFunction<Env> = async () => preflight();

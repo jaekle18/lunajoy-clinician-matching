@@ -17,6 +17,7 @@ export interface AuditRow {
   request: Record<string, unknown>;
   result: { clinician_id: string; score: number }[];
   relaxed: string[];
+  booked?: { clinician_id: string; slot: string; at: string }[];
 }
 
 async function call<T>(path: string, init?: RequestInit, key?: string): Promise<{ ok: boolean; status: number; body: T }> {
@@ -30,10 +31,10 @@ async function call<T>(path: string, init?: RequestInit, key?: string): Promise<
 export const getMeta = () => call<Meta>("/meta");
 export const postMatch = (intake: unknown, key?: string) =>
   call<MatchResponse | ValidationError>("/match", { method: "POST", body: JSON.stringify(intake) }, key);
-export const postBook = (clinician_id: string) =>
+export const postBook = (clinician_id: string, match_id?: string) =>
   call<{ booked?: boolean; slot?: string; full_name?: string; error?: string }>("/book", {
     method: "POST",
-    body: JSON.stringify({ clinician_id }),
+    body: JSON.stringify({ clinician_id, match_id }),
   });
 export const getAudit = (key: string) => call<{ total: number; rows: AuditRow[]; error?: string }>("/audit?limit=12", undefined, key);
 export const resetBookings = (key: string) =>
