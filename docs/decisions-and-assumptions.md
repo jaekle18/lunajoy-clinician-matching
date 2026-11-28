@@ -62,7 +62,7 @@ The sheet: "Log all match outcomes for auditing and compliance." Every booking i
 
 ## Load: only a booking counts
 
-The sheet asks to "Distribute matches evenly using a "match count" or session load score." The prototype uses both: the session load score (`booked_hours_this_week` over `weekly_capacity_hours`) plus a count of patients booked in the last 7 days. A match that is only looked at does not count, because a patient comparing options, or a reviewer testing the demo, would otherwise push clinicians down without anyone being booked. Bookings older than 7 days stop counting. The live demo shortens this to one hour (`BOOKING_WINDOW_HOURS=1`): several reviewers share it, and one reviewer's booking should not change the numbers the next one sees for a week. A local run keeps the 7 days, so example 4 can be tried there.
+The sheet asks to "Distribute matches evenly using a "match count" or session load score." The prototype uses both: the session load score (`booked_hours_this_week` over `weekly_capacity_hours`) plus a count of patients booked inside the booking window (7 days; one hour on the live demo). A match that is only looked at does not count, because a patient comparing options, or a reviewer testing the demo, would otherwise push clinicians down without anyone being booked. Bookings older than 7 days stop counting. The live demo shortens this to one hour (`BOOKING_WINDOW_HOURS=1`): several reviewers share it, and one reviewer's booking should not change the numbers the next one sees for a week. A local run keeps the 7 days, so example 4 can be tried there.
 
 ## Overrides
 
