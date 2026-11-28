@@ -39,7 +39,8 @@ const EXAMPLES: { label: string; form: Form }[] = [
   },
   {
     label: "Ohio",
-    form: { state: "OH", language: "English", gender_preference: "no_preference", insurance_provider: "Cigna", appointment_type: "therapy", clinical_needs: ["anxiety"], preferred_time_slots: [], urgency_level: "flexible" },
+    // The README's example 3: the first patient, living in Ohio. Only the state differs from the Florida example.
+    form: { state: "OH", language: "Spanish", gender_preference: "female", insurance_provider: "Aetna", appointment_type: "therapy", clinical_needs: ["anxiety", "perinatal"], preferred_time_slots: ["mornings"], urgency_level: "immediate" },
   },
 ];
 
