@@ -216,11 +216,12 @@ await check("Every API route answers JSON for any method; unknown paths answer 4
   assert(c.status === 404, `unknown path ${c.status}`);
   return "GET /match 405 JSON, GET /book 405 JSON, unknown path 404";
 });
-await check("Booking: unknown and paused clinicians are refused", async () => {
+await check("Booking: unknown and paused clinicians, and a body that is not an object, are refused", async () => {
   const a = await call("/book", { method: "POST", body: { clinician_id: "c_999" } });
   const b = await call("/book", { method: "POST", body: { clinician_id: "c_060" } });
-  assert(a.status === 400 && b.status === 409, `${a.status} ${b.status}`);
-  return "400 unknown, 409 paused";
+  const n = await call("/book", { method: "POST", body: null });
+  assert(a.status === 400 && b.status === 409 && n.status === 400 && n.json?.field === "body", `${a.status} ${b.status} ${n.status}`);
+  return "400 unknown, 409 paused, 400 for a null body";
 });
 if (key) {
   await check("Care-team view: score breakdown only with the reviewer key", async () => {

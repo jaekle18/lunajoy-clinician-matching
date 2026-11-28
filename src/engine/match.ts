@@ -140,9 +140,21 @@ export function validateIntake(
     slots = [...new Set(slots)];
   }
 
-  const exclude = Array.isArray(b.exclude_clinician_ids)
-    ? b.exclude_clinician_ids.map(String).filter((x) => /^c_\d{3}$/.test(x)).slice(0, 50)
-    : [];
+  // Re-match: the clinicians not to offer again, written like "c_001" (case and spaces do not matter). Anything else is
+  // refused, never silently dropped, so a patient is never re-offered the clinician they are leaving.
+  let exclude: string[] = [];
+  if (b.exclude_clinician_ids !== undefined && !Array.isArray(b.exclude_clinician_ids))
+    return { error: "exclude_clinician_ids must be a list", field: "exclude_clinician_ids" };
+  if (Array.isArray(b.exclude_clinician_ids)) {
+    if (b.exclude_clinician_ids.length > 50)
+      return { error: "exclude_clinician_ids has more than 50 entries", field: "exclude_clinician_ids" };
+    for (const x of b.exclude_clinician_ids) {
+      const id = norm(x);
+      if (!/^c_\d{3}$/.test(id)) return { error: `not a clinician id: ${String(x).slice(0, 40)}`, field: "exclude_clinician_ids" };
+      exclude.push(id);
+    }
+    exclude = [...new Set(exclude)];
+  }
 
   return {
     intake: {

@@ -139,13 +139,17 @@ function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careT
   const [booking, setBooking] = useState<string>("");
   async function book() {
     setBooking("…");
-    const r = await postBook(m.clinician_id, props.matchId);
-    if (r.ok && r.body.slot) {
-      const h = props.meta?.booking_window_hours ?? 168;
-      const lasts = h < 24 ? `${h} hour${h === 1 ? "" : "s"}` : `${Math.round(h / 24)} days`;
-      setBooking(`Booked (mock) · ${m.next_available_local} · counts toward this clinician's load for ${lasts}`);
-      props.onBooked();
-    } else setBooking(r.body.error ?? "Booking failed");
+    try {
+      const r = await postBook(m.clinician_id, props.matchId);
+      if (r.ok && r.body.slot) {
+        const h = props.meta?.booking_window_hours ?? 168;
+        const lasts = h < 24 ? `${h} hour${h === 1 ? "" : "s"}` : `${Math.round(h / 24)} days`;
+        setBooking(`Booked (mock) · ${m.next_available_local} · counts toward this clinician's load for ${lasts}`);
+        props.onBooked();
+      } else setBooking(r.body.error ?? "Booking failed");
+    } catch {
+      setBooking("Booking failed");
+    }
   }
   return (
     <article className="card">
@@ -242,6 +246,7 @@ export default function App() {
   const [audit, setAudit] = useState<{ rows: AuditRow[]; total: number } | null>(null);
   const [resetNote, setResetNote] = useState<string>("");
   const lastSubmitted = useRef<string>("");
+  const latest = useRef(0);
 
   useEffect(() => {
     getMeta().then((r) => setMeta(r.body)).catch(() => setError("Could not load the form lists."));
@@ -259,23 +264,30 @@ export default function App() {
 
   async function refreshAudit(k = key) {
     if (!k) return;
-    const r = await getAudit(k);
-    if (r.ok) {
-      setAudit({ rows: r.body.rows, total: r.body.total });
-      setKeyState("ok");
-    } else {
-      setAudit(null);
-      setKeyState("bad");
+    try {
+      const r = await getAudit(k);
+      if (r.ok) {
+        setAudit({ rows: r.body.rows, total: r.body.total });
+        setKeyState("ok");
+      } else {
+        setAudit(null);
+        setKeyState("bad");
+      }
+    } catch {
+      setError("The matching service did not answer. Please try again.");
     }
   }
 
   async function submit(f: Form = form) {
+    // Only the newest request may fill the screen: a slower, older answer is dropped when it arrives.
+    const mine = ++latest.current;
     lastSubmitted.current = JSON.stringify(f);
     setBusy(true);
     setError("");
     try {
       const body = { ...f, clinical_needs: f.appointment_type === "medication" ? [] : f.clinical_needs };
       const r = await postMatch(body, careTeam ? key : undefined);
+      if (mine !== latest.current) return;
       if (!r.ok) {
         const e = r.body as ValidationError;
         setError(`${e.error}`);
@@ -283,9 +295,9 @@ export default function App() {
       } else setRes(r.body as MatchResponse);
       if (careTeam) await refreshAudit();
     } catch {
-      setError("The matching service did not answer. Please try again.");
+      if (mine === latest.current) setError("The matching service did not answer. Please try again.");
     } finally {
-      setBusy(false);
+      if (mine === latest.current) setBusy(false);
     }
   }
 
@@ -338,8 +350,13 @@ export default function App() {
               type="button"
               className="ghost"
               onClick={async () => {
-                const r = await resetBookings(key);
-                setResetNote(r.ok ? `Bookings reset (${r.body.bookings_removed ?? 0} removed)` : "Reset failed");
+                try {
+                  const r = await resetBookings(key);
+                  setResetNote(r.ok ? `Bookings reset (${r.body.bookings_removed ?? 0} removed)` : "Reset failed");
+                } catch {
+                  setResetNote("Reset failed");
+                  return;
+                }
                 if (res) await submit();
                 else await refreshAudit();
               }}

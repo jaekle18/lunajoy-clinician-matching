@@ -113,6 +113,18 @@ describe("hard rules", () => {
     const res = run({ ...EXAMPLE_1, exclude_clinician_ids: ["c_001"] });
     expect(res.results.map((r) => r.clinician_id)).not.toContain("c_001");
   });
+
+  it("re-matching: an exclusion is read whatever its case or spaces; anything that is not a clinician id is refused, never dropped", () => {
+    for (const id of ["C_001", " c_001 "]) {
+      const res = run({ ...EXAMPLE_1, exclude_clinician_ids: [id] });
+      expect(res.results.map((r) => r.clinician_id)).not.toContain("c_001");
+    }
+    const tooMany = Array.from({ length: 51 }, (_, i) => `c_${String(i + 1).padStart(3, "0")}`);
+    for (const bad of [["c_1"], ["Ana Torres"], [42], "c_001", null, tooMany]) {
+      const v = validateIntake({ ...EXAMPLE_1, exclude_clinician_ids: bad }, settings);
+      expect("error" in v ? v.field : "accepted").toBe("exclude_clinician_ids");
+    }
+  });
 });
 
 describe("backend prioritization", () => {
