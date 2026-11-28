@@ -435,8 +435,14 @@ export function matchClinicians(
     if (s.missed.some((x) => x.wish === "gender_preference"))
       reasons.push(`${GENDER_LABEL[s.c.gender] ?? s.c.gender} clinician (you asked for ${GENDER_WORD[intake.gender_preference ?? ""] ?? intake.gender_preference})`);
     if (s.matchedNeeds.length > 0) reasons.push(`Treats ${joinWords(s.matchedNeeds.map((n) => NEED_PHRASE(n, settings)))}`);
+    // What the patient asked for and this clinician lacks is said too, so no card is silent about a miss.
+    const missedNeeds = (intake.clinical_needs ?? []).filter((n) => !s.matchedNeeds.includes(n));
+    if (missedNeeds.length > 0) reasons.push(`Not a specialist in ${joinWords(missedNeeds.map((n) => NEED_PHRASE(n, settings)))}`);
     if (s.matchedSlots.length > 0)
       reasons.push(`Offers ${joinWords(s.matchedSlots.map((x) => settings.time_slots[x].label.toLowerCase()))}`);
+    const missedSlots = (intake.preferred_time_slots ?? []).filter((x) => !s.matchedSlots.includes(x));
+    if (missedSlots.length > 0)
+      reasons.push(`Does not offer ${joinWords(missedSlots.map((x) => settings.time_slots[x].label.toLowerCase()))}`);
 
     const overlap: string[] = [`state: ${stateCode}`];
     if (s.c.languages.some((l) => sameName(l, intake.language))) overlap.push(`language: ${intake.language}`);

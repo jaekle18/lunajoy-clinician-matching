@@ -390,6 +390,25 @@ describe("time zones (Cloudflare runs in UTC; patients see their own state's tim
   });
 });
 
+describe("every card says what it misses", () => {
+  it("a need the clinician does not treat and a time they do not offer are named (example 1)", () => {
+    const res = run(EXAMPLE_1);
+    const byName = new Map(res.results.map((m) => [m.full_name, m.explanation]));
+    expect(byName.get("Ana Torres")).not.toContain("Not a specialist");
+    expect(byName.get("Sofia Ramirez")).toContain("Treats anxiety · Not a specialist in perinatal mental health");
+    expect(byName.get("Sofia Ramirez")).toContain("Does not offer mornings");
+    expect(byName.get("Laura Kim")).toContain("Not a specialist in perinatal mental health");
+  });
+
+  it("medication never names clinical needs; a patient who picks no needs or times hears nothing about them", () => {
+    for (const m of run(EXAMPLE_2).results) expect(m.explanation).not.toContain("Not a specialist");
+    for (const m of run({ ...EXAMPLE_1, clinical_needs: [], preferred_time_slots: [] }).results) {
+      expect(m.explanation).not.toContain("Not a specialist");
+      expect(m.explanation).not.toContain("Does not offer");
+    }
+  });
+});
+
 describe("explain", () => {
   it("builds one sentence about the top match from templates", () => {
     const text = explainTopMatch(run(EXAMPLE_1), settings);

@@ -65,6 +65,13 @@ describe("fuzz: 3,000 random intakes", () => {
         if (dropLang) expect(m.explanation).toMatch(new RegExp(`\\(you asked for ${body.language}\\)|Does not speak ${body.language}`));
         if (dropGender) expect(m.explanation).toContain("clinician (you asked for ");
         if (!dropLang && !dropGender) expect(m.explanation).not.toContain("you asked for");
+        // Every need asked for and not treated, and every time asked for and not offered, is named on the card.
+        const missedNeeds = body.appointment_type === "therapy" ? body.clinical_needs.filter((n) => !c.specialties.includes(n)) : [];
+        const missedSlots = body.preferred_time_slots.filter((s) => !c.time_slots.includes(s as never));
+        if (missedNeeds.length > 0) expect(m.explanation).toContain("Not a specialist in ");
+        else expect(m.explanation).not.toContain("Not a specialist in ");
+        if (missedSlots.length > 0) expect(m.explanation).toContain("Does not offer ");
+        else expect(m.explanation).not.toContain("Does not offer ");
         const share = (dropLang ? settings.wish_penalty_share.language : 0) + (dropGender ? settings.wish_penalty_share.gender_preference : 0);
         expect(m.matching_score).toBeLessThanOrEqual(Math.round(100 * (1 - share)));
         // The care-team numbers add up: the parts as shown, less the points off as shown, round to the score.
