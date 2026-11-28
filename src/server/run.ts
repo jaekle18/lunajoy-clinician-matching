@@ -1,7 +1,7 @@
 // One match, end to end, as the routes run it: validate, read recent assignments, match, write the audit row.
 import { isSelfPay, knownInsurers, matchClinicians, SELF_PAY, validateIntake } from "../engine/match";
 import type { MatchResponse, ValidationError } from "../engine/types";
-import { clinicians, settings } from "./data";
+import { bookingWindowStart, clinicians, settings } from "./data";
 import { newId, type Env } from "./http";
 import { assignedCounts, writeAudit } from "./store";
 
@@ -21,8 +21,7 @@ export async function runMatch(
     });
     return { status: 400, body: v };
   }
-  const since = new Date(now.getTime() - settings.load.assignment_window_days * 24 * 3600 * 1000).toISOString();
-  const counts = await assignedCounts(env, since);
+  const counts = await assignedCounts(env, bookingWindowStart(env, now));
   const res = matchClinicians(v.intake, clinicians, settings, { now, assignedCounts: counts, includeBreakdown: opts.careTeam, matchId: id }, v.notes);
   // The intake is structured data only: no name, contact detail or free text is accepted or stored.
   // Language and insurer are logged by their directory names; anything typed that is not in the directory is "other".

@@ -32,7 +32,7 @@ const SLOTS: TimeSlot[] = ["mornings", "afternoons", "evenings", "weekends"];
 
 export interface MatchContext {
   now: Date;
-  /** Patients assigned (booked) per clinician within settings.load.assignment_window_days. */
+  /** Patients assigned (booked) per clinician within the booking window (7 days; a demo may set fewer hours). */
   assignedCounts?: Record<string, number>;
   /** Care-team view: include the backend score breakdown. */
   includeBreakdown?: boolean;

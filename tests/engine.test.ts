@@ -4,6 +4,7 @@ import settingsJson from "../data/settings.json";
 import { explainTopMatch, matchClinicians, roundScore, validateIntake } from "../src/engine/match";
 import { formatDay, formatLocal, nextOpening } from "../src/engine/time";
 import type { Clinician, MatchResponse, PatientIntake, Settings } from "../src/engine/types";
+import { bookingWindowHours, bookingWindowStart } from "../src/server/data";
 import { runMatch } from "../src/server/run";
 import { addAssignment, assignedCounts, clearAssignments, matchExists, readAudit, writeBooking } from "../src/server/store";
 
@@ -461,6 +462,22 @@ describe("assignments window (memory store)", () => {
     await addAssignment(env, { id: "a2", clinician_id: "t_window", at: new Date(NOW.getTime() - 1 * day).toISOString(), slot: "" });
     const counts = await assignedCounts(env, new Date(NOW.getTime() - 7 * day).toISOString());
     expect(counts["t_window"]).toBe(1);
+  });
+});
+
+describe("the booking window (memory store)", () => {
+  it("7 days by default; a demo deployment may set fewer hours; a bad value keeps the 7 days", () => {
+    expect(bookingWindowHours({})).toBe(168);
+    expect(bookingWindowHours({ BOOKING_WINDOW_HOURS: "1" })).toBe(1);
+    for (const bad of ["", "abc", "0", "-5", "1000"]) expect(bookingWindowHours({ BOOKING_WINDOW_HOURS: bad })).toBe(168);
+  });
+  it("with a one-hour window a booking from two hours ago no longer counts; with the default it does", async () => {
+    const hour = 3600 * 1000;
+    await addAssignment({}, { id: "h1", clinician_id: "t_hour", at: new Date(NOW.getTime() - 2 * hour).toISOString(), slot: "" });
+    await addAssignment({}, { id: "h2", clinician_id: "t_hour", at: new Date(NOW.getTime() - 0.5 * hour).toISOString(), slot: "" });
+    const demo = { BOOKING_WINDOW_HOURS: "1" };
+    expect((await assignedCounts(demo, bookingWindowStart(demo, NOW)))["t_hour"]).toBe(1);
+    expect((await assignedCounts({}, bookingWindowStart({}, NOW)))["t_hour"]).toBe(2);
   });
 });
 

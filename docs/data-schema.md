@@ -39,7 +39,7 @@ Nothing else is read: a field such as a name or an e-mail address sent with the 
 | `trauma_informed` | boolean | future clinical match score; not scored in v1 |
 | `lgbtq_affirming` | boolean | future clinical match score; not scored in v1 |
 
-GET /clinicians answers `{"count": 61, "clinicians": [...]}` (`?state=FL` keeps the clinicians licensed there). The public view leaves out the caseload fields (`weekly_capacity_hours`, `booked_hours_this_week`, `next_opening_offset_minutes`) and adds `paused` and `next_available` (ISO 8601, after recent bookings). With the reviewer key every field is returned, plus `paused_clinician_ids`, and each record gains `assigned_last_7_days` (bookings) and `load_ratio`.
+GET /clinicians answers `{"count": 61, "clinicians": [...]}` (`?state=FL` keeps the clinicians licensed there). The public view leaves out the caseload fields (`weekly_capacity_hours`, `booked_hours_this_week`, `next_opening_offset_minutes`) and adds `paused` and `next_available` (ISO 8601, after recent bookings). With the reviewer key every field is returned, plus `paused_clinician_ids`, plus `booking_window_hours`, and each record gains `assigned_in_window` (bookings inside the window) and `load_ratio`.
 
 ## Match response (POST /match)
 
@@ -122,7 +122,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 
 Index: `idx_match_log_at` on `at`.
 
-`assignments`: one row per booking; feeds load and availability for 7 days.
+`assignments`: one row per booking; feeds load and availability for the booking window: 7 days, or the hours a demo sets in `BOOKING_WINDOW_HOURS` (the live demo: 1).
 
 | Column | Type | Content |
 |---|---|---|

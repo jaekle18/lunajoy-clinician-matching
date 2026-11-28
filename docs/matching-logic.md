@@ -1,6 +1,6 @@
 # Matching logic
 
-The engine lives in `src/engine/match.ts`. It is a set of pure functions: the API layer hands it the clock, the clinician directory, the settings (`data/settings.json`) and the number of bookings per clinician in the last 7 days, and gets back a ranked, explained list. Every number below is read from that file and those settings (`rules_version` "weights-v3"; what changed since "weights-v1" is at the end).
+The engine lives in `src/engine/match.ts`. It is a set of pure functions: the API layer hands it the clock, the clinician directory, the settings (`data/settings.json`) and the number of bookings per clinician inside the booking window (7 days; the live demo sets one hour), and gets back a ranked, explained list. Every number below is read from that file and those settings (`rules_version` "weights-v3"; what changed since "weights-v1" is at the end).
 
 ## Order of operations
 
@@ -72,7 +72,7 @@ The next free opening accounts for bookings. Each booking takes the clinician's 
 ```
 free_sessions    = max(1, (weekly_capacity_hours − booked_hours_this_week) / session_hours)
 gap_minutes      = round(7 days in minutes / free_sessions) = round(10,080 / free_sessions)
-effective_offset = next_opening_offset_minutes + bookings_in_last_7_days × gap_minutes
+effective_offset = next_opening_offset_minutes + bookings_in_window × gap_minutes
 ```
 
 `session_hours` is 1. A clinician with 15 free hours in the week moves 672 minutes later per booking; a clinician with 8 free hours moves 1,260 minutes later. The same effective offset sets the tier, the `availability` flag, the next opening shown to the patient, and the slot a booking takes (`src/server/scheduling.ts`).
@@ -92,7 +92,7 @@ The share of the patient's preferred slots (mornings, afternoons, evenings, week
 ### Load: load_ratio
 
 ```
-load_ratio = (booked_hours_this_week + bookings_in_last_7_days × session_hours) / weekly_capacity_hours
+load_ratio = (booked_hours_this_week + bookings_in_window × session_hours) / weekly_capacity_hours
 ```
 
 clipped to between 0 and 1 (a clinician with no capacity counts as full). Only a booking (POST /book) counts; running a match never does. A clinician whose week is half full gets half the load points.

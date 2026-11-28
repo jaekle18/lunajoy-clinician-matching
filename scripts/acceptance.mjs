@@ -166,6 +166,13 @@ await check("CORS: preflight answers for API clients", async () => {
   assert(r.status === 204 && r.headers.get("access-control-allow-origin") === "*", `${r.status}`);
   return "204, allow-origin *";
 });
+await check("Booking window: how long a booking counts here (the live demo: 1 hour; a local run: 7 days)", async () => {
+  const r = await call("/meta");
+  const h = r.json.booking_window_hours;
+  assert(typeof h === "number" && h > 0, `booking_window_hours ${h}`);
+  if (process.env.EXPECT_BOOKING_WINDOW_HOURS) assert(h === Number(process.env.EXPECT_BOOKING_WINDOW_HOURS), `expected ${process.env.EXPECT_BOOKING_WINDOW_HOURS}, got ${h}`);
+  return `${h} hour${h === 1 ? "" : "s"}`;
+});
 await check("GET /meta: the form's lists come from the data", async () => {
   const r = await call("/meta");
   assert(r.json.states.length === 51 && r.json.insurers.includes("Self-pay") && r.json.clinical_needs.length > 5, "lists");

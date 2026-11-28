@@ -61,7 +61,7 @@ flowchart LR
 |---|---|---|
 | Web page | `web/` (built into `dist/`) | The patient intake and the ranked results; a care-team view with the score breakdown and the audit log. |
 | API routes | `functions/` | One file per route. Each answers JSON for any method, errors included (`src/server/http.ts`). |
-| One match, end to end | `src/server/run.ts` | Validates the intake, reads the bookings of the last 7 days, runs the engine, writes the audit row. |
+| One match, end to end | `src/server/run.ts` | Validates the intake, reads the bookings inside the booking window (7 days; one hour on the live demo), runs the engine, writes the audit row. |
 | Matching engine | `src/engine/match.ts`, `time.ts`, `types.ts` | Hard rules, wishes, scoring, ranking, explanations. No I/O: the clock, the data and the booking counts are passed in, so the tests can fix them. |
 | Data source | `src/server/data.ts` | The one place that loads the clinician directory and the settings. Today: the JSON files bundled with the app. |
 | Store | `src/server/store.ts` | The audit log and the bookings, in D1 when the database binding exists, in memory otherwise (tests). |
@@ -73,10 +73,10 @@ A match, step by step:
 1. The page loads the form's lists from GET /meta (states, languages, insurers, clinical needs, time slots, all read from the data).
 2. The patient submits the intake to POST /match.
 3. `runMatch` validates it. An invalid intake gets a 400 answer naming the field, and an audit row with status "invalid".
-4. `runMatch` counts each clinician's bookings in the last 7 days from the `assignments` table.
+4. `runMatch` counts each clinician's bookings inside the booking window from the `assignments` table: 7 days, or the hours the deployment sets in `BOOKING_WINDOW_HOURS` (the live demo sets 1, so one visitor's booking does not change what others see for a week).
 5. The engine applies the hard rules and the wishes, scores, ranks and explains (see [matching-logic.md](matching-logic.md)).
 6. `runMatch` writes one audit row: the time, the rules version, the status, the structured intake, the ranked clinician ids with their scores, and which wishes were relaxed.
-7. The page shows the ranked cards. Pressing Book calls POST /book with the match id, which takes the clinician's next free opening, writes one row to `assignments` and one to `booking_log`. That row is what moves the clinician's load and next opening for the next 7 days; looking at results never writes to it.
+7. The page shows the ranked cards. Pressing Book calls POST /book with the match id, which takes the clinician's next free opening, writes one row to `assignments` and one to `booking_log`. That row is what moves the clinician's load and next opening for the booking window; looking at results never writes to it.
 
 The care-team view sends the reviewer key in the `x-reviewer-key` header (a `?key=` query parameter also works, for opening GET /audit in a browser). With the key, POST /match adds the score breakdown to each result, GET /clinicians adds each clinician's bookings and load ratio, and GET /audit opens. GET /health runs example 1 with bookings left out, plus one database read, and answers 200 only when both are right; it is meant for an uptime monitor. On a run with no database bound (some local runs), it reports `"database": "memory"` and judges the fixed match alone.
 

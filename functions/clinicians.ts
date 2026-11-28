@@ -2,7 +2,7 @@
 // With the reviewer key (care-team view) each record also carries its current load.
 import { effectiveOffset, loadRatio, normalizeState } from "../src/engine/match";
 import { nextOpening } from "../src/engine/time";
-import { clinicians, settings } from "../src/server/data";
+import { bookingWindowHours, bookingWindowStart, clinicians, settings } from "../src/server/data";
 import { isCareTeam, json, preflight, safely, type Env, methodNotAllowed } from "../src/server/http";
 import { assignedCounts } from "../src/server/store";
 
@@ -16,8 +16,7 @@ export const onRequestGet: PagesFunction<Env> = ({ request, env }) =>
       list = list.filter((c) => c.licensed_states.includes(code));
     }
     const now = new Date();
-    const since = new Date(now.getTime() - settings.load.assignment_window_days * 24 * 3600 * 1000).toISOString();
-    const counts = await assignedCounts(env, since);
+    const counts = await assignedCounts(env, bookingWindowStart(env, now));
     const paused = new Set(settings.overrides.paused_clinician_ids);
     const opening = (c: (typeof list)[number]) => nextOpening(now, effectiveOffset(c, counts[c.id] ?? 0, settings)).toISOString();
     if (!isCareTeam(request, env)) {
@@ -34,11 +33,12 @@ export const onRequestGet: PagesFunction<Env> = ({ request, env }) =>
     return json({
       count: list.length,
       paused_clinician_ids: settings.overrides.paused_clinician_ids,
+      booking_window_hours: bookingWindowHours(env),
       clinicians: list.map((c) => ({
         ...c,
         paused: paused.has(c.id),
         next_available: opening(c),
-        assigned_last_7_days: counts[c.id] ?? 0,
+        assigned_in_window: counts[c.id] ?? 0,
         load_ratio: Math.round(loadRatio(c, counts[c.id] ?? 0, settings) * 100) / 100,
       })),
     });

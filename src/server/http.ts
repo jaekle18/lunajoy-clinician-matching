@@ -2,6 +2,8 @@
 export interface Env {
   DB?: D1Database;
   REVIEWER_KEY?: string;
+  /** A shared demo sets this (the live app: 1), so one visitor's booking counts for hours, not the 7-day week. */
+  BOOKING_WINDOW_HOURS?: string;
 }
 
 const CORS = {

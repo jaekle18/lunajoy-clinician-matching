@@ -141,7 +141,9 @@ function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careT
     setBooking("…");
     const r = await postBook(m.clinician_id, props.matchId);
     if (r.ok && r.body.slot) {
-      setBooking(`Booked (mock) · ${m.next_available_local}`);
+      const h = props.meta?.booking_window_hours ?? 168;
+      const lasts = h < 24 ? `${h} hour${h === 1 ? "" : "s"}` : `${Math.round(h / 24)} days`;
+      setBooking(`Booked (mock) · ${m.next_available_local} · counts toward this clinician's load for ${lasts}`);
       props.onBooked();
     } else setBooking(r.body.error ?? "Booking failed");
   }

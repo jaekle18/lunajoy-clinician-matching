@@ -2,6 +2,7 @@ import type { MatchResponse, ValidationError } from "../../src/engine/types";
 
 export interface Meta {
   rules_version: string;
+  booking_window_hours?: number;
   states: { code: string; name: string; served: boolean }[];
   languages: string[];
   insurers: string[];

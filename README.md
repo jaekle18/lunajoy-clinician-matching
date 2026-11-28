@@ -8,12 +8,12 @@ Live demo: https://lunajoy-clinician-matching.pages.dev
 
 ![The care-team view: the same match with the points behind each score](docs/images/care-team-view.jpg)
 
-Five patients to try. The numbers are what the engine returns when nobody has booked in the last 7 days: every booking made in the demo counts toward that clinician's load for 7 days and uses up one of their openings.
+Five patients to try. The numbers are what the engine returns when nobody has booked recently. A booking counts toward that clinician's load and uses up one of their openings for 7 days; on the live demo for one hour only, so one visitor's booking does not change what the next one sees for a week.
 
 1. A patient in Florida who prefers Spanish and a female clinician, has Aetna, wants therapy for anxiety and perinatal mental health, prefers mornings, and needs care soon (immediate). Ana Torres, LMHC comes first with 93, available within the hour. Laura Kim, LCSW is also listed, with 51 and "Out of network with Aetna" in her reasons.
 2. A patient in Georgia who speaks English, has no gender preference, has Medicaid, wants medication management, prefers evenings, and is flexible. The clinical-needs question disappears when medication is chosen. Rachel Green, PMHNP-BC comes first with 73, James Patel, MD second with 57.
 3. The first patient, living in Ohio. There is no list, only the message "No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up."
-4. Ten patients like the first one, each booking the first card. Searching without booking changes nothing. Ana Torres stays first for seven bookings while her score falls (93, 86, 77, 76) as her openings fill and her week gets fuller; the eighth patient gets Sofia Ramirez, LCSW (63), because Ana Torres's next opening is now more than 72 hours away. Try this one on a local run (below): bookings in the live demo stay for 7 days and change what the next visitor sees.
+4. Ten patients like the first one, each booking the first card. Searching without booking changes nothing. Ana Torres stays first for seven bookings while her score falls (93, 86, 77, 76) as her openings fill and her week gets fuller; the eighth patient gets Sofia Ramirez, LCSW (63), because Ana Torres's next opening is now more than 72 hours away. Try this one on a local run (below), where bookings count for 7 days; on the live demo they count for one hour.
 5. A patient in Georgia who prefers Portuguese, has no gender preference, has Aetna, wants therapy for postpartum depression, prefers afternoons, and is flexible. Nobody licensed in Georgia speaks Portuguese, so the list shows clinicians who speak English and says so above the list; every card reads "Speaks English (you asked for Portuguese)". Rebecca Allen, LCSW comes first with 69: the dropped language takes a fifth off her 86, so the score does not claim a fit she does not have.
 
 ## The problem
@@ -23,7 +23,7 @@ Patients who wait days for a first appointment may not start care at all. A clin
 ## Principles
 
 - Safety first: a state license is never relaxed. Nobody is shown a clinician who cannot legally treat them.
-- Every score is explained: each result carries a one-line reason, and the care team can see the points behind it. A wish that had to be dropped is named on the card and costs points, so a score never claims a fit the clinician lacks.
+- Every score is explained: each result carries a one-line reason, naming what fits and what does not, and the care team can see the points behind it. A wish that had to be dropped is named on the card and costs points, so a score never claims a fit the clinician lacks.
 - No clinician is overloaded: each booking uses up the clinician's next opening and adds to their week, so new patients flow to clinicians with room.
 - Privacy by default: the intake has no field for a name, contact detail or note; the language comes from a fixed list and the log keeps insurers by their directory names; a refused request is logged without the value sent; clinicians' caseloads stay internal; the audit log is readable only with the reviewer key.
 
@@ -68,7 +68,7 @@ The first of three results (`next_available` depends on when you ask):
 
 Sent with the reviewer key in an `x-reviewer-key` header, each result also carries `score_breakdown`: the points per part, the load ratio, the availability tier and any points taken off for a dropped wish (the care-team view).
 
-GET /clinicians returns the clinician mock data, optionally for one state: names, credentials, licenses, insurers, languages, specialties, time slots, the next opening and a paused flag. Caseloads stay internal: with the reviewer key, each record also carries its weekly capacity, booked hours, bookings in the last 7 days and load ratio.
+GET /clinicians returns the clinician mock data, optionally for one state: names, credentials, licenses, insurers, languages, specialties, time slots, the next opening and a paused flag. Caseloads stay internal: with the reviewer key, each record also carries its weekly capacity, booked hours, bookings in the booking window and load ratio.
 
 ```bash
 curl -s "https://lunajoy-clinician-matching.pages.dev/clinicians?state=FL"
@@ -80,7 +80,7 @@ GET /match/explain returns one plain-language sentence about the top match. It t
 curl -s "https://lunajoy-clinician-matching.pages.dev/match/explain?state=FL&language=Spanish&gender_preference=female&insurance_provider=Aetna&appointment_type=therapy&clinical_needs=anxiety,perinatal&preferred_time_slots=mornings&urgency_level=immediate"
 ```
 
-POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days. With the `match_id` of the list it came from (the page sends it), the booking also appears on that match's row in the audit log, so the log shows which clinician the patient chose; an unknown `match_id` is refused.
+POST /book books the clinician's next free opening through the mock scheduler and records the booking, which counts toward that clinician's load and availability for 7 days (one hour on the live demo, which sets `BOOKING_WINDOW_HOURS=1`; GET /meta reports the window as `booking_window_hours`). With the `match_id` of the list it came from (the page sends it), the booking also appears on that match's row in the audit log, so the log shows which clinician the patient chose; an unknown `match_id` is refused.
 
 ```bash
 curl -s https://lunajoy-clinician-matching.pages.dev/book \
@@ -135,7 +135,7 @@ The engine tests (Vitest, in `tests/`) run against the real mock data with a fix
 - Bookings on the real data: ten patients like example 1 who each book their first card do not all land on one clinician, and a booking moves the clinician's next opening later and lowers their score.
 - The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; a dropped wish takes its share off every card that misses it and is named there, without changing the order or sending a score to 0, checked for every served state, language, gender, type and urgency (the "Georgia · Portuguese" example: Rebecca Allen 69, not 86); when everyone is booked beyond 7 days the list still comes, with every card marked not available.
 - Privacy: a language outside the fixed list ("Jane Doe") and an insurer without letters ("555-0100") are refused; a refused request is logged with the field name only, never the value sent; an unknown insurer is never repeated back ("your insurer") and is logged as "other"; "cash" and "none" count and log as Self-pay; insurers and languages read as the directory spells them ("aetna" reads "Aetna"); D.C. is understood in its common spellings.
-- Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the 7-day booking window.
+- Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the booking window (7 days, or the hours a demo sets).
 - A randomized run (`tests/fuzz.test.ts`): 3,000 random intakes across all states, languages, insurers, bookings and hours of the day; the engine never throws, and every result is licensed in the patient's state, scored 0 to 100, sorted, explained, of the right role, keeps every wish that was not named as relaxed, and names every dropped wish on the card, with its share taken off.
 
 `npm run test:tz` runs the same tests under two time zones (UTC and America/Asuncion).
