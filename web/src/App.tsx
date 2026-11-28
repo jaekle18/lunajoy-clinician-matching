@@ -248,6 +248,8 @@ export default function App() {
   const [resetNote, setResetNote] = useState<string>("");
   const lastSubmitted = useRef<string>("");
   const latest = useRef(0);
+  const resultsRef = useRef<HTMLElement>(null);
+  const scrollToResults = useRef(false);
 
   useEffect(() => {
     getMeta().then((r) => setMeta(r.body)).catch(() => setError("Could not load the form lists."));
@@ -262,6 +264,14 @@ export default function App() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
+
+  // On a phone the clinicians sit below the whole form: after a search the patient asked for (an example or the
+  // button), bring them into view once the answer is in. On a laptop they sit beside the form, and nothing moves.
+  useEffect(() => {
+    if (busy || !scrollToResults.current) return;
+    scrollToResults.current = false;
+    if (window.matchMedia("(max-width: 860px)").matches) resultsRef.current?.scrollIntoView({ block: "start" });
+  }, [busy]);
 
   async function refreshAudit(k = key) {
     if (!k) return;
@@ -311,7 +321,7 @@ export default function App() {
       <div className="reviewer-strip" role="group" aria-label="For reviewers: example patients">
         <span className="reviewer-label">For reviewers: try an example patient</span>
         {EXAMPLES.map((x) => (
-          <button type="button" key={x.label} className="example" onClick={() => { setForm(x.form); submit(x.form); }}>
+          <button type="button" key={x.label} className="example" onClick={() => { scrollToResults.current = true; setForm(x.form); submit(x.form); }}>
             {x.label}
           </button>
         ))}
@@ -370,7 +380,7 @@ export default function App() {
       )}
 
       <main className="grid">
-        <form className="intake" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="intake" onSubmit={(e) => { e.preventDefault(); scrollToResults.current = true; submit(); }}>
           <label>State
             <select value={form.state} onChange={(e) => set("state", e.target.value)}>
               {(meta?.states ?? []).map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
@@ -443,7 +453,7 @@ export default function App() {
           <button className="primary" type="submit" disabled={busy}>{busy ? "Matching…" : "Find my matches"}</button>
         </form>
 
-        <section className="results" aria-live="polite">
+        <section className="results" aria-live="polite" ref={resultsRef}>
           {error && <div className="notice warn">{error}</div>}
           {res && res.status === "no_match" && <div className="notice">{res.message}</div>}
           {res && res.relaxed.map((r) => <div className="notice" key={r.wish}>{r.message}</div>)}
