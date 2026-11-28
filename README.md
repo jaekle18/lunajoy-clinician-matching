@@ -9,7 +9,7 @@ A working prototype of a clinician matching service, built for LunaJoy's technic
 - **How it ranks:** availability and insurance weigh most, as the brief's "High Priority"; load, clinical needs and time slots count too, with weights that change with urgency. A language or gender wish nobody can meet is dropped openly, and each card that misses it loses a share of its score.
 - **Load balancing:** each booking uses up the clinician's next opening and fills their week, so the next patients go to clinicians with room.
 - **Audit:** every match, and every booking with the match it came from, is logged without names; the care team sees the points behind each score with a reviewer key.
-- **Try it:** the [live demo](https://lunajoy-clinician-matching.pages.dev) has four one-click examples; the API answers POST /match, GET /clinicians and GET or POST /match/explain.
+- **Try it:** the [live demo](https://lunajoy-clinician-matching.pages.dev) has four one-click example patients for reviewers, in a strip under the banner, outside the patient's form; the API answers POST /match, GET /clinicians and GET or POST /match/explain.
 - **Built with:** React and TypeScript, an API on Cloudflare Pages Functions, a SQLite database (Cloudflare D1), and tests that check the worked examples and thousands of random patients.
 - **Read next:** [matching logic](docs/matching-logic.md) for the formula and worked examples; [architecture](docs/architecture.md); [decisions and assumptions](docs/decisions-and-assumptions.md); [roadmap](docs/roadmap.md).
 
