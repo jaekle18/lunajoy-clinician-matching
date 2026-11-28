@@ -114,7 +114,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 |---|---|---|
 | `id` | TEXT, primary key | the `match_id` |
 | `at` | TEXT | ISO 8601, UTC |
-| `rules_version` | TEXT | e.g. `weights-v1` |
+| `rules_version` | TEXT | e.g. `weights-v2` (rows written before the rules changed on 27 November 2026 carry `weights-v1`) |
 | `status` | TEXT | `ok`, `no_match` or `invalid` |
 | `request_json` | TEXT | the structured intake only, plus `source` (`match` or `explain`); the insurer by its directory name, "Self-pay" or "other"; for an invalid request, only `source` and the name of the field that failed |
 | `result_json` | TEXT | the ranked clinician ids with their scores |
