@@ -65,7 +65,7 @@ Each result:
 | `next_available` | string | the opening, ISO 8601 in UTC |
 | `next_available_local` | string | "Within the hour", "Today", "Tomorrow" or e.g. "Mon, Nov 30", in the patient's state time zone |
 | `overlapping_attributes` | list | e.g. `"insurance: Aetna"`, `"clinical_need: perinatal"` |
-| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points), `load_ratio`, `availability_tier`, `wish_penalty` (points taken off for a relaxed wish the clinician misses, 0 when none), `wishes_not_met` (each `{"wish", "points"}`) |
+| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points), `load_ratio`, `availability_tier`, `wish_penalty` (points taken off for relaxed wishes the clinician misses, 0 when none), `wishes_not_met` (each `{"wish", "share", "points"}`) |
 
 Example 1 in the care-team view, with the clock fixed at Saturday 28 November 2026, 10:00 AM Eastern (the real response holds three results; the first is shown):
 
@@ -168,12 +168,12 @@ In the database, `request`, `result` and `relaxed` are stored as JSON text in `r
 
 | Field | Content |
 |---|---|
-| `rules_version` | `weights-v2` (`weights-v1` before the points for a relaxed wish), written on every audit row |
+| `rules_version` | `weights-v2` (`weights-v1` before the share taken off for a relaxed wish), written on every audit row |
 | `weights` | points per part, by appointment type (`therapy`, `medication`) and urgency (`flexible`, `immediate`) |
 | `availability_tiers` | `within_minutes`, `points`, `label` for 60, 1,440, 4,320 and 10,080 minutes |
 | `available_within_minutes` | 4,320 (72 hours): sets the `availability` flag |
 | `relax_order` | `["gender_preference", "language"]` |
-| `wish_penalty` | points off a card for a relaxed wish the clinician misses: `language` 20, `gender_preference` 10 |
+| `wish_penalty_share` | share of the score taken off a card for a relaxed wish the clinician misses: `language` 0.2, `gender_preference` 0.1 |
 | `load` | `session_hours` 1, `assignment_window_days` 7 |
 | `score_rounding` | `half_up` |
 | `max_results` | 10 |

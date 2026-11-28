@@ -65,8 +65,8 @@ describe("fuzz: 3,000 random intakes", () => {
         if (dropLang) expect(m.explanation).toMatch(new RegExp(`\\(you asked for ${body.language}\\)|Does not speak ${body.language}`));
         if (dropGender) expect(m.explanation).toContain("clinician (you asked for ");
         if (!dropLang && !dropGender) expect(m.explanation).not.toContain("you asked for");
-        const off = (dropLang ? settings.wish_penalty.language : 0) + (dropGender ? settings.wish_penalty.gender_preference : 0);
-        expect(m.matching_score).toBeLessThanOrEqual(100 - off);
+        const share = (dropLang ? settings.wish_penalty_share.language : 0) + (dropGender ? settings.wish_penalty_share.gender_preference : 0);
+        expect(m.matching_score).toBeLessThanOrEqual(Math.round(100 * (1 - share)));
       }
       if (!(body.state in settings.states)) expect(res.status).toBe("no_match");
     }

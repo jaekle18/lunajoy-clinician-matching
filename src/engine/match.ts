@@ -6,8 +6,8 @@
 //   2. Hard rules (never relaxed): licensed in the patient's state, offers the appointment type,
 //      accepting new patients, not paused by the care team, not excluded by a re-match.
 //   3. Patient wishes (relaxed only when nothing fits, in settings.relax_order): gender, language.
-//   4. Weighted score (0-100): availability, insurance, clinical needs, time slots, load; minus the points for a
-//      wish that had to be dropped and this clinician misses (settings.wish_penalty), so the score stays honest.
+//   4. Weighted score (0-100): availability, insurance, clinical needs, time slots, load; less a share of it for a
+//      wish that had to be dropped and this clinician misses (settings.wish_penalty_share), so the score stays honest.
 //   5. Rank, explain, return the top N.
 
 import { formatDay, nextOpening } from "./time";
@@ -372,15 +372,20 @@ export function matchClinicians(
     }
   }
 
-  // 4. Score. A wish that had to be dropped costs points on every card that misses it, and the card says so.
-  //    Everyone shown misses a dropped wish alike, so the order holds and only the score tells the truth about the fit.
+  // 4. Score. A wish that had to be dropped takes a share off the score of every card that misses it (a fifth for a
+  //    language, a tenth for a gender), and the card says so. A share, not fixed points: a weak match never drops to 0,
+  //    and since everyone shown misses the wish alike, the order is exactly the order without it.
   const misses = (c: Clinician): Wish[] =>
     dropped.filter((w) => (w === "language" ? !speaks(c, intake.language) : !genderOk(c)));
+  const r2 = (x: number) => Math.round(x * 100) / 100;
   const scored = candidates.map((c) => {
     const s = score(c, intake, settings, ctx);
-    const missed = misses(c).map((wish) => ({ wish, points: settings.wish_penalty?.[wish] ?? 0 }));
-    const penalty = missed.reduce((a, m) => a + m.points, 0);
-    return { ...s, missed, penalty, final: Math.max(0, s.total - penalty) };
+    const missed = misses(c).map((wish) => {
+      const share = settings.wish_penalty_share?.[wish] ?? 0;
+      return { wish, share, points: r2(s.total * share) };
+    });
+    const penalty = s.total * Math.min(1, missed.reduce((a, m) => a + m.share, 0));
+    return { ...s, missed, penalty, final: s.total - penalty };
   });
   // 5. Rank, explain.
   scored.sort(
@@ -446,7 +451,7 @@ export function matchClinicians(
         load: r(s.components.load),
         load_ratio: r(s.loadRatio),
         availability_tier: s.tierLabel,
-        wish_penalty: s.penalty,
+        wish_penalty: r(s.penalty),
         wishes_not_met: s.missed,
       };
     }

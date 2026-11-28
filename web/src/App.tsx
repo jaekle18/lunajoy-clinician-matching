@@ -181,10 +181,9 @@ function Card(props: { m: ClinicianMatch; rank: number; meta: Meta | null; careT
             </div>
           ))}
           {m.score_breakdown.wishes_not_met.map((x) => (
-            <div className="part minus" key={x.wish}>
+            <div className="part meta-line minus" key={x.wish}>
               <span className="plabel">{x.wish === "language" ? "Language not met" : "Gender not met"}</span>
-              <span className="pbar" />
-              <span className="pval">−{x.points}</span>
+              <span className="pval wide">−{x.points} ({Math.round(x.share * 100)}% of the score)</span>
             </div>
           ))}
           <div className="part meta-line">

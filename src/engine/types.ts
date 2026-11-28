@@ -78,9 +78,9 @@ export interface ClinicianMatch {
   score_breakdown?: ScoreComponents & {
     load_ratio: number;
     availability_tier: string;
-    /** Points taken off for wishes that had to be dropped and this clinician misses (0 when none). */
+    /** Points taken off (a share of the score) for wishes that had to be dropped and this clinician misses (0 when none). */
     wish_penalty: number;
-    wishes_not_met: { wish: Wish; points: number }[];
+    wishes_not_met: { wish: Wish; share: number; points: number }[];
   };
 }
 
@@ -111,8 +111,8 @@ export interface Settings {
   availability_tiers: { within_minutes: number; points: number; label: string }[];
   available_within_minutes: number;
   relax_order: Wish[];
-  /** Points off the score, per card, for a dropped wish the clinician misses. */
-  wish_penalty: Record<Wish, number>;
+  /** Share of the score taken off a card for a relaxed wish the clinician misses (0.2 = a fifth). */
+  wish_penalty_share: Record<Wish, number>;
   load: { session_hours: number; assignment_window_days: number };
   score_rounding: "half_up";
   max_results: number;

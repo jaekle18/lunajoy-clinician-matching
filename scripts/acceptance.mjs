@@ -125,17 +125,17 @@ await check("Fallback: language relaxed and named (Portuguese in Georgia)", asyn
   assert(r.json.relaxed.map((x) => x.wish).join() === "language", JSON.stringify(r.json.relaxed));
   return r.json.relaxed[0].message;
 });
-await check("Fallback: a dropped wish is named on every card and costs its points (the page's 'Georgia · Portuguese' example)", async () => {
+await check("Fallback: a dropped wish is named on every card and takes its share off the score (the page's 'Georgia · Portuguese' example)", async () => {
   const body = { state: "GA", language: "Portuguese", gender_preference: "no_preference", insurance_provider: "Aetna", appointment_type: "therapy", clinical_needs: ["postpartum"], preferred_time_slots: ["afternoons"], urgency_level: "flexible" };
   const r = await call("/match", { method: "POST", body });
-  const cap = 100 - settings.wish_penalty.language;
+  const cap = Math.round(100 * (1 - settings.wish_penalty_share.language));
   assert(r.json.results.length > 0, "empty");
   for (const m of r.json.results) {
     assert(m.explanation.includes("Speaks English (you asked for Portuguese)"), `${m.full_name}: ${m.explanation}`);
     assert(m.matching_score <= cap, `${m.full_name} scores ${m.matching_score}, above ${cap}`);
   }
   const top = r.json.results[0];
-  assert(top.full_name === "Rebecca Allen" && top.matching_score === 66, `${top.full_name} ${top.matching_score}`);
+  assert(top.full_name === "Rebecca Allen" && top.matching_score === 69, `${top.full_name} ${top.matching_score}`);
   return `${top.full_name} ${top.matching_score} (86 before the rule), every card says "Speaks English (you asked for Portuguese)"`;
 });
 await check("Validation: missing state answers 400 JSON naming the field", async () => {
@@ -208,10 +208,11 @@ if (key) {
     assert(r.json.results.every((m) => m.score_breakdown && typeof m.score_breakdown.load_ratio === "number"), "no breakdown");
     const pt = await call("/match", { method: "POST", body: { ...EX1, state: "GA", language: "Portuguese", gender_preference: "no_preference" }, headers: { "x-reviewer-key": key } });
     const b = pt.json.results[0].score_breakdown;
-    assert(b.wish_penalty === settings.wish_penalty.language && b.wishes_not_met[0]?.wish === "language", JSON.stringify(b));
+    const w = b.wishes_not_met[0];
+    assert(w?.wish === "language" && w.share === settings.wish_penalty_share.language && b.wish_penalty > 0, JSON.stringify(b));
     const plain = await call("/match", { method: "POST", body: EX1 });
     assert(plain.json.results.every((m) => !("score_breakdown" in m)), "breakdown shown without the key");
-    return `breakdown on ${r.json.results.length} results; points off shown for a dropped language (${b.wish_penalty}); none without the key`;
+    return `breakdown on ${r.json.results.length} results; points off shown for a dropped language (${b.wish_penalty}, ${Math.round(w.share * 100)}% of the score); none without the key`;
   });
   await check("Audit log: a refused request keeps only the field name, never the typed value", async () => {
     const marker = "probe.no.such.person@example.com";

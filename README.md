@@ -14,7 +14,7 @@ Five patients to try. The numbers are what the engine returns when nobody has bo
 2. A patient in Georgia who speaks English, has no gender preference, has Medicaid, wants medication management, prefers evenings, and is flexible. The clinical-needs question disappears when medication is chosen. Rachel Green, PMHNP-BC comes first with 73, James Patel, MD second with 57.
 3. The first patient, living in Ohio. There is no list, only the message "No LunaJoy clinician is licensed in Ohio yet. Our care team can follow up."
 4. Ten patients like the first one, each booking the first card. Searching without booking changes nothing. Ana Torres stays first for seven bookings while her score falls (93, 86, 77, 76) as her openings fill and her week gets fuller; the eighth patient gets Sofia Ramirez, LCSW (63), because Ana Torres's next opening is now more than 72 hours away. Try this one on a local run (below): bookings in the live demo stay for 7 days and change what the next visitor sees.
-5. A patient in Georgia who prefers Portuguese, has no gender preference, has Aetna, wants therapy for postpartum depression, prefers afternoons, and is flexible. Nobody licensed in Georgia speaks Portuguese, so the list shows clinicians who speak English and says so above the list; every card reads "Speaks English (you asked for Portuguese)". Rebecca Allen, LCSW comes first with 66: the dropped language costs 20 points, so the score does not claim a fit she does not have.
+5. A patient in Georgia who prefers Portuguese, has no gender preference, has Aetna, wants therapy for postpartum depression, prefers afternoons, and is flexible. Nobody licensed in Georgia speaks Portuguese, so the list shows clinicians who speak English and says so above the list; every card reads "Speaks English (you asked for Portuguese)". Rebecca Allen, LCSW comes first with 69: the dropped language takes a fifth off her 86, so the score does not claim a fit she does not have.
 
 ## The problem
 
@@ -32,7 +32,7 @@ Patients who wait days for a first appointment may not start care at all. A clin
 1. Validate the intake and normalize it ("fl", "FL" and "Florida" are the same state).
 2. Hard rules, never relaxed: licensed in the patient's state; offers the appointment type (medication only with prescribers); taking new patients; not paused by the care team; not excluded by a re-match.
 3. Wishes: gender and language are kept unless nothing fits; then the smallest relaxation that finds clinicians is used (gender alone, then language alone, then both), and the result says which. A relaxed language falls back to English speakers.
-4. Score from 0 to 100 with weights that depend on appointment type and urgency: availability (the next free opening, after recent bookings), insurance, clinical needs, time slots, load; minus 20 for a dropped language or 10 for a dropped gender on each card that misses it, which the card names.
+4. Score from 0 to 100 with weights that depend on appointment type and urgency: availability (the next free opening, after recent bookings), insurance, clinical needs, time slots, load; less a fifth for a dropped language or a tenth for a dropped gender on each card that misses it, which the card names.
 5. Rank, explain and return the top 10.
 
 The full formula, the weights tables, the tie-breaks and five worked examples: [docs/matching-logic.md](docs/matching-logic.md).
@@ -133,10 +133,10 @@ The engine tests (Vitest, in `tests/`) run against the real mock data with a fix
 - A negative control: the license check is run against a planted bug (every clinician pretends to be licensed in Florida) and must catch it, which proves the check can fail.
 - The backend priorities: sooner availability ranks higher; in network ranks above out of network; insurer names match whole ("BCBS" is not "BCBS Medicaid"); immediate urgency weighs availability more than flexible; looking twice gives the same list; ten bookings spread across three near-equal clinicians.
 - Bookings on the real data: ten patients like example 1 who each book their first card do not all land on one clinician, and a booking moves the clinician's next opening later and lowers their score.
-- The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; a dropped wish costs its points on every card that misses it and is named there, without changing the order (the "Georgia · Portuguese" example: Rebecca Allen 66, not 86); when everyone is booked beyond 7 days the list still comes, with every card marked not available.
+- The fallbacks: no Portuguese-speaking clinician in Georgia relaxes language and says so; only what is needed is relaxed (Portuguese and female in Georgia keeps the female clinicians); a relaxed language falls back to English speakers; gender is relaxed before language; a dropped wish takes its share off every card that misses it and is named there, without changing the order or sending a score to 0, checked for every served state, language, gender, type and urgency (the "Georgia · Portuguese" example: Rebecca Allen 69, not 86); when everyone is booked beyond 7 days the list still comes, with every card marked not available.
 - Privacy: a language outside the fixed list ("Jane Doe") and an insurer without letters ("555-0100") are refused; a refused request is logged with the field name only, never the value sent; an unknown insurer is never repeated back ("your insurer") and is logged as "other"; "cash" and "none" count and log as Self-pay; insurers and languages read as the directory spells them ("aetna" reads "Aetna"); D.C. is understood in its common spellings.
 - Validation, time zones (an opening late on a Florida evening is "today" even when the server's UTC clock is already on the next day), the explanation sentence, and the 7-day booking window.
-- A randomized run (`tests/fuzz.test.ts`): 3,000 random intakes across all states, languages, insurers, bookings and hours of the day; the engine never throws, and every result is licensed in the patient's state, scored 0 to 100, sorted, explained, of the right role, keeps every wish that was not named as relaxed, and names every dropped wish on the card with its points taken off.
+- A randomized run (`tests/fuzz.test.ts`): 3,000 random intakes across all states, languages, insurers, bookings and hours of the day; the engine never throws, and every result is licensed in the patient's state, scored 0 to 100, sorted, explained, of the right role, keeps every wish that was not named as relaxed, and names every dropped wish on the card, with its share taken off.
 
 `npm run test:tz` runs the same tests under two time zones (UTC and America/Asuncion).
 
@@ -153,7 +153,7 @@ With `REVIEWER_KEY` set it adds the care-team checks (the score breakdown, the a
 
 ```
 data/clinicians.json        61 invented clinicians (the mock directory)
-data/settings.json          weights, availability tiers, relax order, points for a dropped wish, overrides, served states and time zones
+data/settings.json          weights, availability tiers, relax order, the share taken off for a dropped wish, overrides, served states and time zones
 docs/                       architecture, matching logic, data schema, decisions and assumptions, roadmap
 functions/                  one file per API route (Cloudflare Pages Functions)
 migrations/0001_audit.sql   the two database tables: match_log (audit) and assignments (bookings)

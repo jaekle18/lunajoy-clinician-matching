@@ -213,42 +213,43 @@ describe("fallbacks", () => {
     for (const r of res.results) expect(r.overlapping_attributes).toContain("language: Spanish");
   });
 
-  it("a dropped wish costs points on every card that misses it, the card says so, and the order holds (Georgia, Portuguese)", () => {
+  it("a dropped wish takes its share off every card that misses it, the card says so, and the order holds (Georgia, Portuguese)", () => {
     // The "Georgia · Portuguese" example button on the page, as a reviewer runs it.
     const body = {
       state: "GA", language: "Portuguese", gender_preference: "no_preference", insurance_provider: "Aetna",
       appointment_type: "therapy", clinical_needs: ["postpartum"], preferred_time_slots: ["afternoons"], urgency_level: "flexible",
     };
     const res = run(body);
-    const zero = { ...settings, wish_penalty: { language: 0, gender_preference: 0 } } as Settings;
+    const zero = { ...settings, wish_penalty_share: { language: 0, gender_preference: 0 } } as Settings;
     const v = validateIntake(body, zero);
     if ("error" in v) throw new Error(v.error);
     const before = matchClinicians(v.intake, clinicians, zero, { now: NOW, assignedCounts: {}, includeBreakdown: true }, v.notes);
     expect(res.results.map((m) => m.clinician_id)).toEqual(before.results.map((m) => m.clinician_id));
     expect(res.results[0].full_name).toBe("Rebecca Allen");
-    expect([before.results[0].matching_score, res.results[0].matching_score]).toEqual([86, 66]);
+    expect([before.results[0].matching_score, res.results[0].matching_score]).toEqual([86, 69]);
     res.results.forEach((m, i) => {
       expect(m.explanation).toContain("Speaks English (you asked for Portuguese)");
-      expect(m.score_breakdown!.wishes_not_met).toEqual([{ wish: "language", points: 20 }]);
-      expect(m.matching_score).toBe(Math.max(0, before.results[i].matching_score - 20));
+      expect(m.score_breakdown!.wishes_not_met.map((x) => [x.wish, x.share])).toEqual([["language", 0.2]]);
       const b = m.score_breakdown!;
-      const parts = b.availability + b.insurance + b.clinical_needs + b.time_slots + b.load - b.wish_penalty;
-      expect(Math.abs(Math.max(0, parts) - m.matching_score)).toBeLessThanOrEqual(0.51);
+      const parts = b.availability + b.insurance + b.clinical_needs + b.time_slots + b.load;
+      expect(Math.abs(parts * 0.8 - m.matching_score)).toBeLessThanOrEqual(0.51);
+      expect(Math.abs(parts - b.wish_penalty - m.matching_score)).toBeLessThanOrEqual(0.51);
+      expect(m.matching_score).toBeLessThanOrEqual(before.results[i].matching_score);
     });
     const text = explainTopMatch(res, settings);
-    expect(text).toContain("score 66 of 100");
+    expect(text).toContain("score 69 of 100");
     expect(text).toContain("speaks English (you asked for Portuguese)");
   });
 
-  it("a dropped gender wish costs fewer points than a language, and the card names it (Florida, Spanish, non-binary)", () => {
+  it("a dropped gender wish takes a smaller share than a language, and the card names it (Florida, Spanish, non-binary)", () => {
     const res = run({ ...EXAMPLE_1, gender_preference: "non_binary" });
     expect(res.relaxed.map((r) => r.wish)).toEqual(["gender_preference"]);
-    expect(settings.wish_penalty.gender_preference).toBeLessThan(settings.wish_penalty.language);
+    expect(settings.wish_penalty_share.gender_preference).toBeLessThan(settings.wish_penalty_share.language);
     expect(res.results[0].full_name).toBe("Ana Torres");
     expect(res.results[0].matching_score).toBe(83);
     for (const m of res.results) {
       expect(m.explanation).toMatch(/(Female|Male) clinician \(you asked for non-binary\)/);
-      expect(m.score_breakdown!.wish_penalty).toBe(10);
+      expect(m.score_breakdown!.wishes_not_met.map((x) => [x.wish, x.share])).toEqual([["gender_preference", 0.1]]);
     }
   });
 
@@ -259,6 +260,31 @@ describe("fallbacks", () => {
       expect(m.score_breakdown!.wishes_not_met.map((x) => x.wish)).toEqual(["language"]);
       expect(m.explanation).not.toContain("you asked for female");
     }
+  });
+
+  it("a dropped wish never changes the order and never sends a score to 0: every served state, language, gender, type and urgency", () => {
+    const zero = { ...settings, wish_penalty_share: { language: 0, gender_preference: 0 } } as Settings;
+    const languages = [...new Set(clinicians.flatMap((c) => c.languages)), "Tagalog", "Arabic"];
+    // Weak matches too: an insurer nobody takes, and every clinician booked six times (openings pushed out, weeks fuller).
+    const busy = Object.fromEntries(clinicians.map((c) => [c.id, 6]));
+    let relaxedLists = 0;
+    for (const state of Object.keys(settings.states))
+      for (const language of languages)
+        for (const gender_preference of ["no_preference", "female", "male", "non_binary"])
+          for (const appointment_type of ["therapy", "medication"])
+            for (const urgency_level of ["immediate", "flexible"])
+              for (const insurance_provider of ["Medicare", "Unknown Plan"])
+                for (const counts of [{}, busy]) {
+              const body = { state, language, gender_preference, insurance_provider, appointment_type, clinical_needs: ["anxiety"], preferred_time_slots: ["weekends"], urgency_level };
+              const v = validateIntake(body, settings);
+              if ("error" in v) throw new Error(v.error);
+              const a = matchClinicians(v.intake, clinicians, settings, { now: NOW, assignedCounts: counts }, v.notes);
+              const b = matchClinicians(v.intake, clinicians, zero, { now: NOW, assignedCounts: counts }, v.notes);
+              expect(a.results.map((m) => m.clinician_id)).toEqual(b.results.map((m) => m.clinician_id));
+              a.results.forEach((m, i) => { if (b.results[i].matching_score > 0) expect(m.matching_score).toBeGreaterThan(0); });
+              if (a.relaxed.length > 0) relaxedLists++;
+            }
+    expect(relaxedLists).toBeGreaterThan(100);
   });
 
   it("no wish dropped, no points off: the worked examples keep every score", () => {

@@ -61,9 +61,9 @@
     "gender_preference",
     "language"
   ],
-  "wish_penalty": {
-    "gender_preference": 10,
-    "language": 20
+  "wish_penalty_share": {
+    "gender_preference": 0.1,
+    "language": 0.2
   },
   "load": {
     "session_hours": 1,

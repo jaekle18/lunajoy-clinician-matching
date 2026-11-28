@@ -7,7 +7,7 @@ The engine lives in `src/engine/match.ts`. It is a set of pure functions: the AP
 1. Validate and normalize the intake (`validateIntake`). A state is accepted as a two-letter code or a full name in any case ("fl", "FL", "Florida"). Unknown clinical needs are dropped with a note; an unknown time slot, appointment type or urgency is a 400 error naming the field, and so is a language outside the fixed list (GET /meta shows it) or an insurer that is not a short name with letters. A state also matches without its punctuation ("Washington D.C", "D.C."). For a medication appointment, clinical needs are ignored, with the note "Clinical needs are not used for medication appointments; the prescriber reviews them at the first visit."
 2. Apply the hard rules, which are never relaxed (below).
 3. Apply the patient's wishes, gender and language, relaxing them in a fixed order only when nothing fits.
-4. Score every remaining clinician from 0 to 100, taking points off for a wish that had to be relaxed and the clinician misses.
+4. Score every remaining clinician from 0 to 100, taking a share off for a wish that had to be relaxed and the clinician misses.
 5. Rank, explain, and return the top 10 (`max_results`).
 
 ## Hard rules (never relaxed)
@@ -31,19 +31,19 @@ Gender (when the patient states a preference) and language are filters, not scor
 
 A relaxed language falls back to clinicians who speak English, as the message says. Example: Georgia, Portuguese, female. Nobody in Georgia speaks Portuguese, so relaxing gender alone finds nobody; relaxing language alone finds female clinicians who speak English, so the female wish is kept and only the language is named as relaxed.
 
-A relaxed wish is not free. Every clinician shown after a relaxation misses that wish, so each card loses points for it (`wish_penalty`: 20 for a language, 10 for a gender; see the score below) and says so in its reasons: "Speaks English (you asked for Portuguese)", "Male clinician (you asked for female)". Everyone shown misses the wish alike, so the order does not change; the score just stops claiming a fit the clinician does not have.
+A relaxed wish is not free. Every clinician shown after a relaxation misses that wish, so each card loses a share of its score for it (`wish_penalty_share`: a fifth for a language, a tenth for a gender; see the score below) and says so in its reasons: "Speaks English (you asked for Portuguese)", "Male clinician (you asked for female)". Everyone shown misses the wish alike, so the order does not change; the score just stops claiming a fit the clinician does not have.
 
 ## The score
 
 For each clinician that passed the hard rules and the wishes:
 
 ```
-score = W_availability × tier_points
+base  = W_availability × tier_points
       + W_insurance    × insurance_match
       + W_needs        × needs_share
       + W_slots        × slots_share
       + W_load         × (1 − load_ratio)
-      − wish_points
+score = base × (1 − wish_share)
 ```
 
 The weights W depend on the appointment type and the urgency, and each set adds up to 100:
@@ -97,9 +97,9 @@ load_ratio = (booked_hours_this_week + bookings_in_last_7_days × session_hours)
 
 clipped to between 0 and 1 (a clinician with no capacity counts as full). Only a booking (POST /book) counts; running a match never does. A clinician whose week is half full gets half the load points.
 
-### Dropped wishes: wish_points
+### Dropped wishes: wish_share
 
-0 when no wish was relaxed. Otherwise, for each relaxed wish the clinician misses, its `wish_penalty`: 20 for a language, 10 for a gender (30 when both were relaxed). The score never goes below 0. The care-team view shows these points on a line of their own ("Language not met −20").
+0 when no wish was relaxed. Otherwise, the sum of `wish_penalty_share` over the relaxed wishes the clinician misses: 0.2 for a language, 0.1 for a gender (0.3 when both were relaxed). A share of the score rather than fixed points, for two reasons: a weak match is never pushed down to 0, and since everyone shown misses the wish alike, the order is exactly the order without it (a test checks this for every served state, language, gender, appointment type and urgency, with and without bookings). The care-team view shows the points taken off on a line of their own, for example "Language not met −17.15 (20% of the score)".
 
 ### Rounding
 
@@ -128,7 +128,7 @@ Clinicians are sorted by:
 
 - `overrides.paused_clinician_ids` in the settings: clinicians the care team has paused (leave, caseload review) are never matched and cannot be booked. In the mock data, `c_060` is paused.
 - `exclude_clinician_ids` in the request: for re-matching, the clinician the patient is leaving is not offered again.
-- The weights, tiers, relax order, the points for a dropped wish and the thresholds all live in `data/settings.json`. Every audit row records the `rules_version`, so a change of weights can be traced in the log.
+- The weights, tiers, relax order, the share taken off for a dropped wish and the thresholds all live in `data/settings.json`. Every audit row records the `rules_version`, so a change of weights can be traced in the log.
 
 ## Fallbacks
 
@@ -185,14 +185,14 @@ Ana Torres takes seven patients while she can see them within 72 hours; then the
 
 ### Example 5: a dropped wish
 
-Georgia, Portuguese, no gender preference, Aetna, therapy, postpartum depression, afternoons, flexible (the page's "Georgia · Portuguese" button). Nobody licensed in Georgia speaks Portuguese, so the language is relaxed and the list shows clinicians who speak English. Weights: therapy, flexible (30, 25, 20, 10, 15); a dropped language costs 20.
+Georgia, Portuguese, no gender preference, Aetna, therapy, postpartum depression, afternoons, flexible (the page's "Georgia · Portuguese" button). Nobody licensed in Georgia speaks Portuguese, so the language is relaxed and the list shows clinicians who speak English. Weights: therapy, flexible (30, 25, 20, 10, 15); a dropped language takes a fifth off (× 0.8).
 
-| Clinician | Availability | Insurance | Needs | Slots | Load | Language | Total | Shown |
+| Clinician | Availability | Insurance | Needs | Slots | Load | Base | × 0.8 | Shown |
 |---|---|---|---|---|---|---|---|---|
-| Rebecca Allen, LCSW: opening in 52 hours, Aetna, postpartum, afternoons, week 8 of 32 hours | 30 × 0.65 = 19.5 | 25 | 20 | 10 | 15 × 0.75 = 11.25 | −20 | 65.75 | 66, first |
-| Nicole Scott, LPC: opening in 45 minutes, not Aetna, postpartum, afternoons, week 15 of 28 hours | 30 × 1.0 = 30 | 0 | 20 | 10 | 6.96 | −20 | 46.96 | 47, second |
+| Rebecca Allen, LCSW: opening in 52 hours, Aetna, postpartum, afternoons, week 8 of 32 hours | 30 × 0.65 = 19.5 | 25 | 20 | 10 | 15 × 0.75 = 11.25 | 85.75 | 68.6 | 69, first |
+| Nicole Scott, LPC: opening in 45 minutes, not Aetna, postpartum, afternoons, week 15 of 28 hours | 30 × 1.0 = 30 | 0 | 20 | 10 | 6.96 | 66.96 | 53.57 | 54, second |
 
-Without the 20 points Rebecca Allen would show 86, a near-perfect score for a clinician the patient cannot talk to in her own language. Her card reads "Speaks English (you asked for Portuguese)", and the line above the list says why the list shows English speakers. The order is the same with or without the points.
+Without the share Rebecca Allen would show 86, a near-perfect score for a clinician the patient cannot talk to in her own language. Her card reads "Speaks English (you asked for Portuguese)", and the line above the list says why the list shows English speakers. The order is the same with or without the share.
 
 ## Why these priorities
 
@@ -204,11 +204,11 @@ The challenge's "Backend Prioritization Logic (Not Visible to Patient)" names th
 - Clinical needs are scored for therapy (15 to 20 points) rather than filtered, so a patient with three needs still sees clinicians who treat two of them. The sheet's "Clinical Match Score (Optional / Future)" (trauma-informed, LGBTQ+ affirming) is designed in [roadmap.md](roadmap.md), not scored.
 - Medication drops clinical needs entirely, following the sheet's disclaimer that for "medication" the clinical needs "should not be visible". In the flexible table their 20 points move to availability (+10), insurance (+5) and time slots (+5); in the immediate table their 15 points move to availability (+10) and insurance (+5).
 - Time slots are a smaller weight (5 to 15): a near miss on time is better than no clinician, and immediate urgency lowers it to 5 so that "soonest" wins over "preferred hour".
-- A relaxed wish costs points (language 20, gender 10). The sheet lists language and gender among the filters "Visible to Patient", and its "Engine Requirements" ask for fallbacks; a fallback list should still be honest about the fit. Language costs more for the reason it is relaxed last: a patient can work with a clinician of another gender, but not with one they cannot talk to. 20 points is the whole clinical-needs weight of a flexible therapy match: a clinician who does not speak the patient's language is scored as no better a fit than one who treats none of their needs.
+- A relaxed wish takes a share off the score (a fifth for a language, a tenth for a gender). The sheet lists language and gender among the filters "Visible to Patient", and its "Engine Requirements" ask for fallbacks; a fallback list should still be honest about the fit. Language costs more for the reason it is relaxed last: a patient can work with a clinician of another gender, but not with one they cannot talk to. A share rather than fixed points, so that a weak match is never pushed down to 0 and the order of the list never changes.
 
 ## Rules versions
 
 Every audit row carries the `rules_version` its scores came from.
 
 - `weights-v1` (27 November 2026): the first rules.
-- `weights-v2` (27 November 2026): a relaxed wish costs points on every card that misses it (language 20, gender 10) and is named in the card's reasons. Nothing else changed, so examples 1 to 4 keep their scores; only lists shown after a relaxation score lower.
+- `weights-v2` (27 November 2026): a relaxed wish takes a share off the score of every card that misses it (a fifth for a language, a tenth for a gender) and is named in the card's reasons. Nothing else changed, so examples 1 to 4 keep their scores; only lists shown after a relaxation score lower.
