@@ -46,7 +46,7 @@ GET /clinicians answers `{"count": 61, "clinicians": [...]}` (`?state=FL` keeps 
 | Field | Type | Meaning |
 |---|---|---|
 | `match_id` | string | the audit row's id |
-| `rules_version` | string | e.g. `weights-v2` |
+| `rules_version` | string | e.g. `weights-v3` |
 | `status` | string | `ok` or `no_match` |
 | `state` | string | the normalized two-letter code |
 | `message` | string | only when `no_match`: the care-team message |
@@ -65,14 +65,14 @@ Each result:
 | `next_available` | string | the opening, ISO 8601 in UTC |
 | `next_available_local` | string | "Within the hour", "Today", "Tomorrow" or e.g. "Mon, Nov 30", in the patient's state time zone |
 | `overlapping_attributes` | list | e.g. `"insurance: Aetna"`, `"clinical_need: perinatal"` |
-| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points), `load_ratio`, `availability_tier`, `wish_penalty` (points taken off for relaxed wishes the clinician misses, 0 when none), `wishes_not_met` (each `{"wish", "share", "points"}`) |
+| `score_breakdown` | object | care-team view only: `availability`, `insurance`, `clinical_needs`, `time_slots`, `load` (points, to the cent; with `wish_penalty` they add up to the score), `load_ratio`, `availability_tier`, `wish_penalty` (points taken off for relaxed wishes the clinician misses, 0 when none), `wishes_not_met` (each `{"wish", "share", "points"}`) |
 
 Example 1 in the care-team view, with the clock fixed at Saturday 28 November 2026, 10:00 AM Eastern (the real response holds three results; the first is shown):
 
 ```json
 {
   "match_id": "m_3bdf68cca0bd",
-  "rules_version": "weights-v2",
+  "rules_version": "weights-v3",
   "state": "FL",
   "notes": [],
   "status": "ok",
@@ -104,7 +104,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 - POST /book/reset (reviewer key): clears the demo's bookings so the worked examples hold again; the audit log is kept. `{"reset": true, "bookings_removed": 3}`; without the key, 401.
 - GET /audit (reviewer key): `{"total", "showing", "rows": [...]}`, newest first; without the key, 401.
 - GET /meta: `rules_version`; `states` (all 50 states and DC, each `{"code", "name", "served"}`); `languages` (the directory's, offered by the form); `supported_languages` (every language the API accepts); `insurers` (plus "Self-pay"); `clinical_needs` (`{"key", "label"}`); `time_slots` (`{"key", "label", "hours"}`).
-- GET /health: `{"ok": true, "rules_version": "weights-v2", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
+- GET /health: `{"ok": true, "rules_version": "weights-v3", "fixed_match": {"top": "Ana Torres", "score": 93, "ok": true}, "database": "ok", "clinicians": 61}`, status 200; 503 when the fixed match or the database read fails.
 
 ## Database tables (D1, migrations/0001_audit.sql)
 
@@ -114,7 +114,7 @@ A request that fails validation answers 400 with `{"error": "state is required",
 |---|---|---|
 | `id` | TEXT, primary key | the `match_id` |
 | `at` | TEXT | ISO 8601, UTC |
-| `rules_version` | TEXT | e.g. `weights-v2` (rows written before the rules changed on 27 November 2026 carry `weights-v1`) |
+| `rules_version` | TEXT | e.g. `weights-v3`; older rows carry `weights-v1` or `weights-v2` (see "Rules versions" in matching-logic.md) |
 | `status` | TEXT | `ok`, `no_match` or `invalid` |
 | `request_json` | TEXT | the structured intake only, plus `source` (`match` or `explain`); the insurer by its directory name, "Self-pay" or "other"; for an invalid request, only `source` and the name of the field that failed |
 | `result_json` | TEXT | the ranked clinician ids with their scores |
@@ -139,7 +139,7 @@ An audit row for example 1, as GET /audit returns it:
 {
   "id": "m_3bdf68cca0bd",
   "at": "2026-11-28T15:00:00.000Z",
-  "rules_version": "weights-v2",
+  "rules_version": "weights-v3",
   "status": "ok",
   "request": {
     "source": "match",
@@ -168,7 +168,7 @@ In the database, `request`, `result` and `relaxed` are stored as JSON text in `r
 
 | Field | Content |
 |---|---|
-| `rules_version` | `weights-v2` (`weights-v1` before the share taken off for a relaxed wish), written on every audit row |
+| `rules_version` | `weights-v3`, written on every audit row (older rows: `weights-v1`, `weights-v2`; see "Rules versions" in matching-logic.md) |
 | `weights` | points per part, by appointment type (`therapy`, `medication`) and urgency (`flexible`, `immediate`) |
 | `availability_tiers` | `within_minutes`, `points`, `label` for 60, 1,440, 4,320 and 10,080 minutes |
 | `available_within_minutes` | 4,320 (72 hours): sets the `availability` flag |

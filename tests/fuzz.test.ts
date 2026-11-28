@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import cliniciansJson from "../data/clinicians.json";
 import settingsJson from "../data/settings.json";
-import { matchClinicians, validateIntake } from "../src/engine/match";
+import { matchClinicians, roundScore, validateIntake } from "../src/engine/match";
 import type { Clinician, Settings } from "../src/engine/types";
 
 const clinicians = cliniciansJson as Clinician[];
@@ -16,7 +16,7 @@ function rng(seed: number) {
 }
 
 describe("fuzz: 3,000 random intakes", () => {
-  it("never throws; every result is licensed, scored 0-100, sorted, explained; medication only prescribers; a dropped wish named and paid for", () => {
+  it("never throws; every result is licensed, scored 0-100, sorted, explained; medication only prescribers; a dropped wish named and paid for; the care-team numbers add up", () => {
     const r = rng(20261127);
     const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
     const states = Object.keys(settings.all_states);
@@ -43,7 +43,7 @@ describe("fuzz: 3,000 random intakes", () => {
       const counts: Record<string, number> = {};
       if (r() < 0.3) for (const c of clinicians) if (r() < 0.2) counts[c.id] = Math.floor(r() * 12);
       const now = new Date(Date.UTC(2026, 10, 28, Math.floor(r() * 24), Math.floor(r() * 60)));
-      const res = matchClinicians(v.intake, clinicians, settings, { now, assignedCounts: counts }, v.notes);
+      const res = matchClinicians(v.intake, clinicians, settings, { now, assignedCounts: counts, includeBreakdown: true }, v.notes);
       const prescribers = settings.roles_by_appointment_type.medication;
       for (let k = 0; k < res.results.length; k++) {
         const m = res.results[k];
@@ -67,6 +67,12 @@ describe("fuzz: 3,000 random intakes", () => {
         if (!dropLang && !dropGender) expect(m.explanation).not.toContain("you asked for");
         const share = (dropLang ? settings.wish_penalty_share.language : 0) + (dropGender ? settings.wish_penalty_share.gender_preference : 0);
         expect(m.matching_score).toBeLessThanOrEqual(Math.round(100 * (1 - share)));
+        // The care-team numbers add up: the parts as shown, less the points off as shown, round to the score.
+        const b = m.score_breakdown!;
+        const partsC = [b.availability, b.insurance, b.clinical_needs, b.time_slots, b.load].reduce((a, x) => a + Math.round(x * 100), 0);
+        const offC = Math.round(b.wish_penalty * 100);
+        expect(b.wishes_not_met.reduce((a, w) => a + Math.round(w.points * 100), 0)).toBe(offC);
+        expect(roundScore((partsC - offC) / 100)).toBe(m.matching_score);
       }
       if (!(body.state in settings.states)) expect(res.status).toBe("no_match");
     }

@@ -365,33 +365,52 @@ export function matchClinicians(
         message: `No ${g} clinician${also} fits this request in ${stateName}: showing clinicians of any gender.`,
       });
     } else {
-      relaxed.push({
-        wish,
-        message: `No ${intake.language}-speaking clinician is licensed in ${stateName}: showing clinicians who speak English. Our care team can follow up.`,
-      });
+      // Say why, truthfully: nobody licensed here speaks the language, or those who do cannot take this request.
+      const kind = intake.appointment_type === "medication" ? "medication management" : "therapy";
+      const why = licensed.some((c) => speaks(c, intake.language))
+        ? `No ${intake.language}-speaking clinician in ${stateName} is taking new ${kind} patients right now`
+        : `No ${intake.language}-speaking clinician is licensed in ${stateName}`;
+      relaxed.push({ wish, message: `${why}: showing clinicians who speak English. Our care team can follow up.` });
     }
   }
 
   // 4. Score. A wish that had to be dropped takes a share off the score of every card that misses it (a fifth for a
   //    language, a tenth for a gender), and the card says so. A share, not fixed points: a weak match never drops to 0,
   //    and since everyone shown misses the wish alike, the order is exactly the order without it.
+  //    Every number is worked out in cents from the parts as the care team sees them, so the parts on the screen,
+  //    less the points off, always add up to the score.
   const misses = (c: Clinician): Wish[] =>
     dropped.filter((w) => (w === "language" ? !speaks(c, intake.language) : !genderOk(c)));
-  const r2 = (x: number) => Math.round(x * 100) / 100;
+  const cents = (x: number) => Math.round(x * 100);
   const scored = candidates.map((c) => {
     const s = score(c, intake, settings, ctx);
-    const missed = misses(c).map((wish) => {
+    const partsC = {
+      availability: cents(s.components.availability),
+      insurance: cents(s.components.insurance),
+      clinical_needs: cents(s.components.clinical_needs),
+      time_slots: cents(s.components.time_slots),
+      load: cents(s.components.load),
+    };
+    const baseC = partsC.availability + partsC.insurance + partsC.clinical_needs + partsC.time_slots + partsC.load;
+    const wishes = misses(c);
+    const shareSum = Math.min(1, wishes.reduce((a, w) => a + (settings.wish_penalty_share?.[w] ?? 0), 0));
+    const penaltyC = Math.round(baseC * shareSum);
+    // The points off are split between the wishes by their shares; the last one takes the remainder.
+    let left = penaltyC;
+    const missed = wishes.map((wish, i) => {
       const share = settings.wish_penalty_share?.[wish] ?? 0;
-      return { wish, share, points: r2(s.total * share) };
+      const pts = i === wishes.length - 1 ? left : Math.round((penaltyC * share) / (shareSum || 1));
+      left -= pts;
+      return { wish, share, points: pts / 100 };
     });
-    const penalty = s.total * Math.min(1, missed.reduce((a, m) => a + m.share, 0));
-    return { ...s, missed, penalty, final: s.total - penalty };
+    return { ...s, partsC, baseC, missed, penaltyC, finalC: baseC - penaltyC };
   });
-  // 5. Rank, explain.
+  // 5. Rank, explain. A uniform share keeps the order: the score in cents never falls below another's it was above.
   scored.sort(
     (a, b) =>
-      roundScore(b.final) - roundScore(a.final) ||
-      b.final - a.final ||
+      roundScore(b.finalC / 100) - roundScore(a.finalC / 100) ||
+      b.finalC - a.finalC ||
+      b.baseC - a.baseC ||
       a.offset - b.offset ||
       a.loadRatio - b.loadRatio ||
       a.c.id.localeCompare(b.c.id),
@@ -434,7 +453,7 @@ export function matchClinicians(
       full_name: s.c.full_name,
       credential: s.c.credential,
       role: s.c.role,
-      matching_score: roundScore(s.final),
+      matching_score: roundScore(s.finalC / 100),
       explanation: reasons.join(" · "),
       availability: available,
       next_available: opening.toISOString(),
@@ -444,14 +463,14 @@ export function matchClinicians(
     if (ctx.includeBreakdown) {
       const r = (x: number) => Math.round(x * 100) / 100;
       m.score_breakdown = {
-        availability: r(s.components.availability),
-        insurance: r(s.components.insurance),
-        clinical_needs: r(s.components.clinical_needs),
-        time_slots: r(s.components.time_slots),
-        load: r(s.components.load),
+        availability: s.partsC.availability / 100,
+        insurance: s.partsC.insurance / 100,
+        clinical_needs: s.partsC.clinical_needs / 100,
+        time_slots: s.partsC.time_slots / 100,
+        load: s.partsC.load / 100,
         load_ratio: r(s.loadRatio),
         availability_tier: s.tierLabel,
-        wish_penalty: r(s.penalty),
+        wish_penalty: s.penaltyC / 100,
         wishes_not_met: s.missed,
       };
     }

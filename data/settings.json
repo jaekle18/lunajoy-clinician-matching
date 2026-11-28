@@ -1,5 +1,5 @@
 {
-  "rules_version": "weights-v2",
+  "rules_version": "weights-v3",
   "weights": {
     "therapy": {
       "flexible": {

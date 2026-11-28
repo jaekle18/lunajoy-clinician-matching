@@ -138,6 +138,12 @@ await check("Fallback: a dropped wish is named on every card and takes its share
   assert(top.full_name === "Rebecca Allen" && top.matching_score === 69, `${top.full_name} ${top.matching_score}`);
   return `${top.full_name} ${top.matching_score} (86 before the rule), every card says "Speaks English (you asked for Portuguese)"`;
 });
+await check("Fallback: the language line says why when speakers are licensed but none can take the request (Korean, Florida, medication)", async () => {
+  const r = await call("/match", { method: "POST", body: { ...EX2, state: "FL", language: "Korean" } });
+  const msg = r.json.relaxed.map((x) => x.message).join(" ");
+  assert(msg.startsWith("No Korean-speaking clinician in Florida is taking new medication management patients right now"), msg);
+  return msg;
+});
 await check("Validation: missing state answers 400 JSON naming the field", async () => {
   const { state, ...rest } = EX1;
   const r = await call("/match", { method: "POST", body: rest });
@@ -210,9 +216,15 @@ if (key) {
     const b = pt.json.results[0].score_breakdown;
     const w = b.wishes_not_met[0];
     assert(w?.wish === "language" && w.share === settings.wish_penalty_share.language && b.wish_penalty > 0, JSON.stringify(b));
+    for (const m of pt.json.results) {
+      const x = m.score_breakdown;
+      const partsC = [x.availability, x.insurance, x.clinical_needs, x.time_slots, x.load].reduce((a, v) => a + Math.round(v * 100), 0);
+      const shown = (partsC - Math.round(x.wish_penalty * 100)) / 100;
+      assert(Math.floor(Math.round(shown * 1e6) / 1e6 + 0.5) === m.matching_score, `${m.full_name}: parts give ${shown}, score ${m.matching_score}`);
+    }
     const plain = await call("/match", { method: "POST", body: EX1 });
     assert(plain.json.results.every((m) => !("score_breakdown" in m)), "breakdown shown without the key");
-    return `breakdown on ${r.json.results.length} results; points off shown for a dropped language (${b.wish_penalty}, ${Math.round(w.share * 100)}% of the score); none without the key`;
+    return `breakdown on ${r.json.results.length} results; points off shown for a dropped language (${b.wish_penalty}, ${Math.round(w.share * 100)}% of the score) and every card's parts add up to its score; none without the key`;
   });
   await check("Audit log: a refused request keeps only the field name, never the typed value", async () => {
     const marker = "probe.no.such.person@example.com";

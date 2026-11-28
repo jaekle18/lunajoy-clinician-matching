@@ -287,6 +287,39 @@ describe("fallbacks", () => {
     expect(relaxedLists).toBeGreaterThan(100);
   });
 
+  it("the care-team numbers always add up to the score: every served state, language, gender, type and urgency, with bookings", () => {
+    const languages = [...new Set(clinicians.flatMap((c) => c.languages)), "Tagalog"];
+    const patterns = [0, 1, 2, 3].map((k) => Object.fromEntries(clinicians.map((c, i) => [c.id, (i * (k + 1)) % 7])));
+    let cards = 0;
+    for (const state of Object.keys(settings.states))
+      for (const language of languages)
+        for (const gender_preference of ["no_preference", "female", "male", "non_binary"])
+          for (const appointment_type of ["therapy", "medication"])
+            for (const urgency_level of ["immediate", "flexible"])
+              for (const counts of patterns) {
+                const v = validateIntake({ state, language, gender_preference, insurance_provider: "Aetna", appointment_type, clinical_needs: ["anxiety", "trauma", "grief"], preferred_time_slots: ["evenings", "weekends"], urgency_level }, settings);
+                if ("error" in v) throw new Error(v.error);
+                for (const m of matchClinicians(v.intake, clinicians, settings, { now: NOW, assignedCounts: counts, includeBreakdown: true }, v.notes).results) {
+                  const b = m.score_breakdown!;
+                  const partsC = [b.availability, b.insurance, b.clinical_needs, b.time_slots, b.load].reduce((a, x) => a + Math.round(x * 100), 0);
+                  const offC = Math.round(b.wish_penalty * 100);
+                  expect(roundScore((partsC - offC) / 100)).toBe(m.matching_score);
+                  expect(b.wishes_not_met.reduce((a, w) => a + Math.round(w.points * 100), 0)).toBe(offC);
+                  cards++;
+                }
+              }
+    expect(cards).toBeGreaterThan(5000);
+  });
+
+  it("the language line tells the truth: Korean speakers are licensed in Florida but none prescribes", () => {
+    const fl = run({ ...EXAMPLE_2, state: "FL", language: "Korean" });
+    expect(fl.relaxed.map((r) => r.message)).toEqual([
+      "No Korean-speaking clinician in Florida is taking new medication management patients right now: showing clinicians who speak English. Our care team can follow up.",
+    ]);
+    const ga = run({ ...EXAMPLE_1, state: "GA", language: "Portuguese", gender_preference: "no_preference" });
+    expect(ga.relaxed[0].message).toBe("No Portuguese-speaking clinician is licensed in Georgia: showing clinicians who speak English. Our care team can follow up.");
+  });
+
   it("no wish dropped, no points off: the worked examples keep every score", () => {
     for (const m of [...run(EXAMPLE_1).results, ...run(EXAMPLE_2).results]) {
       expect(m.score_breakdown!.wish_penalty).toBe(0);

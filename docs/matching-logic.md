@@ -1,6 +1,6 @@
 # Matching logic
 
-The engine lives in `src/engine/match.ts`. It is a set of pure functions: the API layer hands it the clock, the clinician directory, the settings (`data/settings.json`) and the number of bookings per clinician in the last 7 days, and gets back a ranked, explained list. Every number below is read from that file and those settings (`rules_version` "weights-v2"; what changed from "weights-v1" is at the end).
+The engine lives in `src/engine/match.ts`. It is a set of pure functions: the API layer hands it the clock, the clinician directory, the settings (`data/settings.json`) and the number of bookings per clinician in the last 7 days, and gets back a ranked, explained list. Every number below is read from that file and those settings (`rules_version` "weights-v3"; what changed since "weights-v1" is at the end).
 
 ## Order of operations
 
@@ -27,7 +27,7 @@ The license check runs first and on its own, so a state with no licensed clinici
 Gender (when the patient states a preference) and language are filters, not scores: a clinician who does not match them is left out. When nobody passes both, the engine tries the smallest relaxation first, following `relax_order`: gender alone, then language alone, then both. It stops at the first try that finds clinicians, and every relaxed wish is named in the response's `relaxed` list:
 
 - Gender: "No {female / male / non-binary} clinician who speaks {language} fits this request in {state}: showing clinicians of any gender." (without "who speaks {language}" when language was relaxed too)
-- Language: "No {language}-speaking clinician is licensed in {state}: showing clinicians who speak English. Our care team can follow up."
+- Language: "No {language}-speaking clinician is licensed in {state}: showing clinicians who speak English. Our care team can follow up." When some are licensed there but none can take this request (a therapist who speaks it, for a medication request), the line says so instead: "No {language}-speaking clinician in {state} is taking new {therapy / medication management} patients right now: showing clinicians who speak English. Our care team can follow up."
 
 A relaxed language falls back to clinicians who speak English, as the message says. Example: Georgia, Portuguese, female. Nobody in Georgia speaks Portuguese, so relaxing gender alone finds nobody; relaxing language alone finds female clinicians who speak English, so the female wish is kept and only the language is named as relaxed.
 
@@ -103,17 +103,18 @@ clipped to between 0 and 1 (a clinician with no capacity counts as full). Only a
 
 ### Rounding
 
-The total is shown as a whole number, halves rounded up, after removing floating-point noise: 92.5 becomes 93, 56.5 becomes 57, 50.4 becomes 50.
+Each part is rounded to the cent first, as the care-team view shows it. The score is the sum of those parts, less the points for a dropped wish (its share of that sum, to the cent), shown as a whole number with halves rounded up: 92.5 becomes 93, 56.5 becomes 57, 50.4 becomes 50. So anyone can redo the sum from the numbers on the screen and land on the score shown.
 
 ## Ranking and tie-breaks
 
 Clinicians are sorted by:
 
 1. the rounded score, highest first;
-2. the unrounded score, highest first;
-3. the sooner next free opening;
-4. the lower load ratio;
-5. the clinician id, alphabetically, so the same request always gives the same order.
+2. the score to the cent, highest first;
+3. the score to the cent before any points off for a dropped wish, highest first;
+4. the sooner next free opening;
+5. the lower load ratio;
+6. the clinician id, alphabetically, so the same request always gives the same order.
 
 ## What each result carries
 
@@ -211,4 +212,5 @@ The challenge's "Backend Prioritization Logic (Not Visible to Patient)" names th
 Every audit row carries the `rules_version` its scores came from.
 
 - `weights-v1` (27 November 2026): the first rules.
-- `weights-v2` (27 November 2026): a relaxed wish takes a share off the score of every card that misses it (a fifth for a language, a tenth for a gender) and is named in the card's reasons. Nothing else changed, so examples 1 to 4 keep their scores; only lists shown after a relaxation score lower.
+- `weights-v2` (27 November 2026, under an hour): the first way of scoring a relaxed wish. It took fixed points off (20 for a language, 10 for a gender, never below 0) and, later that hour, a share instead. Replaced the same evening, because fixed points pushed weak matches down to 0 and swapped their places, and because one name then covered two rules: `weights-v2` rows should not be compared with each other.
+- `weights-v3` (27 November 2026): a relaxed wish takes a share off the score instead (a fifth for a language, a tenth for a gender), so no card drops to 0 and the order is the order without it. Every score is the sum of its parts as the care-team view shows them, to the cent, so the screen always adds up. The language line says why when speakers are licensed but cannot take the request. Examples 1 to 4 keep their scores; outside lists with a relaxed wish no score changed in a test of 60,000 requests.
